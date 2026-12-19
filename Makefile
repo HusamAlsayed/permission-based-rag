@@ -1,0 +1,42 @@
+-include .env
+export
+
+# The dev container sets PY to its own interpreter.
+PY ?= .venv/bin/python
+BASE ?= main
+
+.PHONY: install run dev token jira-story github-pr fmt lint types test check
+
+install:  ## install runtime and dev dependencies
+	$(PY) -m pip install -r requirements-dev.txt
+
+run:      ## start the server using config.yaml
+	$(PY) -m app
+
+dev:      ## start the server with auto-reload
+	$(PY) -m uvicorn --factory app.main:create_app --reload --reload-dir app
+
+token:    ## make token USER_ID=alice ROLES=engineering,support
+	@$(PY) -m app.cli.issue_token --user "$(USER_ID)" --roles "$(ROLES)"
+
+jira-story: ## make jira-story ISSUE_KEY=PROJ-123
+	@$(PY) -m app.cli.work_item jira-story --issue "$(ISSUE_KEY)"
+
+github-pr: ## make github-pr REPO=owner/repo TITLE=... HEAD=feature BASE=main
+	@$(PY) -m app.cli.work_item github-pr --repo "$(REPO)" --title "$(TITLE)" --head "$(HEAD)" --base "$(BASE)" --body "$(BODY)"
+
+fmt:      ## format and auto-fix
+	$(PY) -m ruff format .
+	$(PY) -m ruff check --fix .
+
+lint:
+	$(PY) -m ruff format --check .
+	$(PY) -m ruff check .
+
+types:
+	$(PY) -m mypy
+
+test:
+	$(PY) -m pytest
+
+check: lint types test  ## everything that must pass before a commit

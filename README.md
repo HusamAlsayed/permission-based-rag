@@ -1,0 +1,68 @@
+# Best Practices RAG
+
+Question answering and content generation over documents, limited to what each user may see.
+
+## Run
+
+```bash
+make install
+cp .env.example .env    # then set RAG_JWT_SECRET
+make run                # API docs at http://127.0.0.1:8000/docs
+make token USER_ID=alice ROLES=engineering
+make jira-story ISSUE_KEY=PROJ-123
+make github-pr REPO=owner/repo TITLE="My change" HEAD=feature/my-change
+make check              # format, lint, types, tests
+```
+
+## Dev container
+
+Open the folder in VS Code and choose **Reopen in Container**. Dependencies are
+installed into the container's `/home/vscode/.venv`, which the VS Code Python
+extension and `make` targets use automatically. Create `.env` as above; port
+8000 is forwarded.
+
+To pass Jira/GitHub tokens into the container, copy
+`.devcontainer/devcontainer.env.example` to `.devcontainer/devcontainer.env`
+and set `JIRA_BASE_URL`, `JIRA_TOKEN`, and `GITHUB_TOKEN` (plus optional
+`JIRA_EMAIL` and `GITHUB_REPOSITORY`).
+
+Use the integration CLI directly if needed:
+
+```bash
+python -m app.cli.work_item jira-story --issue PROJ-123
+python -m app.cli.work_item github-pr --repo owner/repo --title "My change" --head feature/my-change
+```
+
+## Layout
+
+| Path | Contents | Go equivalent |
+|---|---|---|
+| `config.yaml`, `app/config.py` | All settings, and their types | config struct |
+| `app/main.py` | Wires everything together | `cmd/server/main.go` |
+| `app/domain/` | Types, permission rules, interfaces (`ports.py`) | `internal/domain` |
+| `app/services/` | Use cases; no HTTP, no vendor SDKs | `internal/service` |
+| `app/adapters/` | Qdrant, embeddings, Claude, JWT | `internal/adapter` |
+| `app/api/routes/`, `app/api/schemas/` | One file per resource: endpoints, request/response types | handlers, DTOs |
+| `app/api/error_handlers.py` | Every error becomes one JSON shape | error interceptor |
+| `app/errors.py` | Error types, named after gRPC codes | `status`, `errdetails` |
+
+To add an endpoint: a schema file, a service method, a route file, one line in
+`app/api/server.py`.
+
+## Permissions
+
+- Every document lists `allowed_roles`. Roles and their actions are defined in `config.yaml`.
+- The caller's roles come from a signed JWT (`sub`, `roles`, `iss`, `aud`, `exp`).
+- The filter runs inside the Qdrant query. The LLM only ever receives permitted text.
+- Changing or deleting a document needs a role that has `documents.write` and is listed on it.
+- Anyone with `documents.write` may share a document with any role.
+
+## Errors
+
+```json
+{"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "request validation failed",
+  "field_violations": [{"field": "tags[1]", "description": "Input should be a valid string"}]}}
+```
+
+Request bodies are strict: unknown fields, missing fields and wrong types are rejected before
+the endpoint runs.

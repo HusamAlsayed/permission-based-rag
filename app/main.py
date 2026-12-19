@@ -1,0 +1,72 @@
+"""Composition root: the one place where concrete implementations are chosen."""
+
+import logging
+
+import anthropic
+from fastapi import FastAPI
+
+from app.adapters.anthropic_generator import AnthropicAnswerGenerator
+from app.adapters.fastembed_embedder import FastEmbedEmbedder
+from app.adapters.jwt_authenticator import JWTAuthenticator
+from app.adapters.qdrant_store import QdrantChunkStore, new_qdrant_client
+from app.api.deps import Services
+from app.api.server import new_api
+from app.config import Config, PermissionsConfig, load_config, load_secrets
+from app.domain.access import AccessPolicy, RolePolicy
+from app.domain.ports import AnswerGenerator, Authenticator, ChunkStore, Embedder
+from app.services.answers import AnswerService
+from app.services.documents import DocumentService
+from app.services.search import SearchService
+
+
+def create_app() -> FastAPI:
+    config = load_config()
+    secrets = load_secrets()
+    logging.basicConfig(
+        level=config.server.log_level.upper(),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    embedder = FastEmbedEmbedder(config.embedding)
+    store = QdrantChunkStore(
+        new_qdrant_client(config.vector_store, secrets.qdrant_api_key),
+        config.vector_store.collection,
+        embedder.dimension,
+        # The embedded store has no indexes; a server needs them to filter quickly.
+        create_indexes=config.vector_store.url is not None,
+    )
+    services = new_services(
+        config,
+        JWTAuthenticator(config.auth, secrets.jwt_secret),
+        store,
+        embedder,
+        AnthropicAnswerGenerator(
+            config.llm, anthropic.Anthropic(timeout=config.llm.timeout_seconds)
+        ),
+    )
+    return new_api(services)
+
+
+def new_services(
+    config: Config,
+    authenticator: Authenticator,
+    store: ChunkStore,
+    embedder: Embedder,
+    generator: AnswerGenerator,
+) -> Services:
+    policy = new_access_policy(config.permissions)
+    search = SearchService(policy, store, embedder, config.retrieval)
+    return Services(
+        authenticator=authenticator,
+        documents=DocumentService(policy, store, embedder, config.chunking),
+        search=search,
+        answers=AnswerService(search, generator),
+    )
+
+
+def new_access_policy(config: PermissionsConfig) -> AccessPolicy:
+    return AccessPolicy(
+        {
+            name: RolePolicy(actions=role.actions, all_documents=role.all_documents)
+            for name, role in config.roles.items()
+        }
+    )

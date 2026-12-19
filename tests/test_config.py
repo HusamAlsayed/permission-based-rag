@@ -1,0 +1,40 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from app.config import load_config, load_integration_secrets
+from tests.conftest import CONFIG_PATH
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("port: 8000", 'port: "8000"', "server.port"),
+        ("port: 8000", "port: 8000\n  prot: 1", "server.prot"),
+        ("url: null", "url: http://localhost:6333", "exactly one of path or url"),
+        ("overlap: 80", "overlap: 500", "overlap must be smaller"),
+        ("[documents.read]", "[documents.fly]", "permissions.roles.support.actions"),
+    ],
+)
+def test_bad_config_stops_startup(tmp_path: Path, old: str, new: str, message: str) -> None:
+    path = tmp_path / "config.yaml"
+    path.write_text(CONFIG_PATH.read_text().replace(old, new))
+    with pytest.raises(ValidationError, match=message):
+        load_config(path)
+
+
+def test_load_integration_secrets_uses_optional_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JIRA_TOKEN", "jira")
+    monkeypatch.setenv("JIRA_BASE_URL", "https://example.atlassian.net")
+    monkeypatch.setenv("JIRA_EMAIL", "dev@example.com")
+    monkeypatch.setenv("GITHUB_TOKEN", "gh")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+
+    secrets = load_integration_secrets()
+
+    assert secrets.jira_token == "jira"
+    assert secrets.jira_base_url == "https://example.atlassian.net"
+    assert secrets.jira_email == "dev@example.com"
+    assert secrets.github_token == "gh"
+    assert secrets.github_repository == "owner/repo"
