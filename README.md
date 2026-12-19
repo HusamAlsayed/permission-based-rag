@@ -33,6 +33,14 @@ python -m app.cli.work_item jira-story --issue PROJ-123
 python -m app.cli.work_item github-pr --repo owner/repo --title "My change" --head feature/my-change
 ```
 
+## Copilot skill
+
+This repository includes a custom skill at
+`.github/skills/deliver-story/SKILL.md`.
+
+Use it to deliver a Jira story end-to-end in an isolated worktree, including
+`make check` validation and an independent reviewer feedback loop.
+
 ## Layout
 
 | Path | Contents | Go equivalent |
