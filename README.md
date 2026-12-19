@@ -59,6 +59,14 @@ Use it to deliver a Jira story end-to-end in an isolated worktree, including
 To add an endpoint: a schema file, a service method, a route file, one line in
 `app/api/server.py`.
 
+Authentication endpoints:
+- `POST /v1/auth/invitations` (admin only): invite a user with a position/role.
+- `POST /v1/auth/reset-password`: consume invitation token and set password.
+- `POST /v1/auth/login`: exchange credentials for an access token.
+
+Auth invitation/user state is persisted in SQLite at `auth_store.path` from
+`config.yaml`.
+
 ## Permissions
 
 - Every document lists `allowed_roles`. Roles and their actions are defined in `config.yaml`.

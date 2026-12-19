@@ -34,6 +34,10 @@ class AuthConfig(ConfigSection):
     audience: NonEmptyStr
 
 
+class AuthStoreConfig(ConfigSection):
+    path: NonEmptyStr
+
+
 class LLMConfig(ConfigSection):
     model: NonEmptyStr
     max_tokens: int = Field(ge=1)
@@ -94,6 +98,7 @@ class PermissionsConfig(ConfigSection):
 class Config(ConfigSection):
     server: ServerConfig
     auth: AuthConfig
+    auth_store: AuthStoreConfig
     llm: LLMConfig
     embedding: EmbeddingConfig
     vector_store: VectorStoreConfig

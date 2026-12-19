@@ -1,0 +1,134 @@
+import base64
+import hashlib
+import hmac
+import secrets
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from app.domain.access import Principal, RoleName, UserId
+from app.domain.identity import Invitation, UserAccount
+from app.domain.ports import IdentityStore, TokenIssuer
+from app.errors import (
+    FieldViolation,
+    InvalidArgumentError,
+    PermissionDeniedError,
+    UnauthenticatedError,
+)
+
+INVITATION_TTL = timedelta(days=7)
+ACCESS_TOKEN_TTL = timedelta(hours=12)
+MIN_PASSWORD_LENGTH = 8
+ADMIN_ROLE = RoleName("admin")
+
+
+@dataclass(frozen=True, slots=True)
+class InviteResult:
+    email: str
+    invitation_token: str
+    expires_at: datetime
+    roles: tuple[RoleName, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LoginResult:
+    access_token: str
+    token_type: str
+    expires_at: datetime
+    roles: tuple[RoleName, ...]
+
+
+class AuthService:
+    def __init__(
+        self,
+        store: IdentityStore,
+        issuer: TokenIssuer,
+        known_roles: frozenset[RoleName],
+    ) -> None:
+        self._store = store
+        self._issuer = issuer
+        self._known_roles = known_roles
+
+    def invite(
+        self,
+        principal: Principal,
+        *,
+        email: str,
+        full_name: str,
+        position: RoleName,
+    ) -> InviteResult:
+        if ADMIN_ROLE not in principal.roles:
+            raise PermissionDeniedError("only admins may invite users")
+        if position not in self._known_roles:
+            known = ", ".join(sorted(str(role) for role in self._known_roles))
+            raise InvalidArgumentError(
+                [FieldViolation("position", f"unknown role {position!r}; known roles: {known}")]
+            )
+        token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(UTC) + INVITATION_TTL
+        invitation = Invitation(
+            token=token,
+            email=email,
+            full_name=full_name,
+            roles=frozenset({position}),
+            expires_at=expires_at,
+        )
+        self._store.save_invitation(invitation)
+        return InviteResult(
+            email=invitation.email,
+            invitation_token=invitation.token,
+            expires_at=invitation.expires_at,
+            roles=tuple(sorted(invitation.roles)),
+        )
+
+    def reset_password(self, invitation_token: str, password: str) -> None:
+        invitation = self._store.consume_invitation(invitation_token)
+        if invitation is None or invitation.expires_at < datetime.now(UTC):
+            raise UnauthenticatedError("invalid or expired invitation token")
+        if len(password) < MIN_PASSWORD_LENGTH:
+            raise InvalidArgumentError(
+                [FieldViolation("password", f"must be at least {MIN_PASSWORD_LENGTH} characters")]
+            )
+        account = UserAccount(
+            user_id=UserId(str(uuid.uuid4())),
+            email=invitation.email,
+            full_name=invitation.full_name,
+            roles=invitation.roles,
+            password_hash=_hash_password(password),
+        )
+        self._store.save_user(account)
+
+    def login(self, *, email: str, password: str) -> LoginResult:
+        account = self._store.get_user_by_email(email)
+        if account is None or not _verify_password(password, account.password_hash):
+            raise UnauthenticatedError("invalid email or password")
+        expires_at = datetime.now(UTC) + ACCESS_TOKEN_TTL
+        token = self._issuer.issue(
+            Principal(user_id=account.user_id, roles=account.roles),
+            ACCESS_TOKEN_TTL,
+        )
+        return LoginResult(
+            access_token=token,
+            token_type="Bearer",
+            expires_at=expires_at,
+            roles=tuple(sorted(account.roles)),
+        )
+
+
+def _hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
+    encoded_salt = base64.b64encode(salt).decode("ascii")
+    encoded_digest = base64.b64encode(digest).decode("ascii")
+    return f"scrypt${encoded_salt}${encoded_digest}"
+
+
+def _verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        _, encoded_salt, encoded_digest = stored_hash.split("$", maxsplit=2)
+    except ValueError:
+        return False
+    salt = base64.b64decode(encoded_salt)
+    expected = base64.b64decode(encoded_digest)
+    actual = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
+    return hmac.compare_digest(actual, expected)

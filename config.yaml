@@ -11,6 +11,10 @@ auth:
   issuer: best-practices-rag
   audience: best-practices-rag
 
+auth_store:
+  # Shared auth state for invitations and credentials.
+  path: ./auth_data/auth.sqlite
+
 llm:
   model: claude-opus-5-5
   max_tokens: 16000

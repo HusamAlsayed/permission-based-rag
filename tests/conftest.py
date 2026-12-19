@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient
 
+from app.adapters.in_memory_identity_store import InMemoryIdentityStore
 from app.adapters.jwt_authenticator import JWTAuthenticator
 from app.adapters.qdrant_store import QdrantChunkStore
 from app.api.server import new_api
@@ -81,7 +82,15 @@ def client(
     config: Config, authenticator: JWTAuthenticator, generator: RecordingGenerator
 ) -> TestClient:
     store = QdrantChunkStore(QdrantClient(":memory:"), "documents", DIMENSION, create_indexes=False)
-    services = new_services(config, authenticator, store, FakeEmbedder(), generator)
+    services = new_services(
+        config=config,
+        authenticator=authenticator,
+        issuer=authenticator,
+        identity_store=InMemoryIdentityStore(),
+        store=store,
+        embedder=FakeEmbedder(),
+        generator=generator,
+    )
     return TestClient(new_api(services), raise_server_exceptions=False)
 
 

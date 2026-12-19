@@ -9,12 +9,21 @@ from app.adapters.anthropic_generator import AnthropicAnswerGenerator
 from app.adapters.fastembed_embedder import FastEmbedEmbedder
 from app.adapters.jwt_authenticator import JWTAuthenticator
 from app.adapters.qdrant_store import QdrantChunkStore, new_qdrant_client
+from app.adapters.sqlite_identity_store import SQLiteIdentityStore
 from app.api.deps import Services
 from app.api.server import new_api
 from app.config import Config, PermissionsConfig, load_config, load_secrets
 from app.domain.access import AccessPolicy, RolePolicy
-from app.domain.ports import AnswerGenerator, Authenticator, ChunkStore, Embedder
+from app.domain.ports import (
+    AnswerGenerator,
+    Authenticator,
+    ChunkStore,
+    Embedder,
+    IdentityStore,
+    TokenIssuer,
+)
 from app.services.answers import AnswerService
+from app.services.auth import AuthService
 from app.services.documents import DocumentService
 from app.services.search import SearchService
 
@@ -22,6 +31,7 @@ from app.services.search import SearchService
 def create_app() -> FastAPI:
     config = load_config()
     secrets = load_secrets()
+    authenticator = JWTAuthenticator(config.auth, secrets.jwt_secret)
     logging.basicConfig(
         level=config.server.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
@@ -35,11 +45,13 @@ def create_app() -> FastAPI:
         create_indexes=config.vector_store.url is not None,
     )
     services = new_services(
-        config,
-        JWTAuthenticator(config.auth, secrets.jwt_secret),
-        store,
-        embedder,
-        AnthropicAnswerGenerator(
+        config=config,
+        authenticator=authenticator,
+        issuer=authenticator,
+        identity_store=SQLiteIdentityStore(config.auth_store.path),
+        store=store,
+        embedder=embedder,
+        generator=AnthropicAnswerGenerator(
             config.llm, anthropic.Anthropic(timeout=config.llm.timeout_seconds)
         ),
     )
@@ -49,6 +61,8 @@ def create_app() -> FastAPI:
 def new_services(
     config: Config,
     authenticator: Authenticator,
+    issuer: TokenIssuer,
+    identity_store: IdentityStore,
     store: ChunkStore,
     embedder: Embedder,
     generator: AnswerGenerator,
@@ -57,6 +71,11 @@ def new_services(
     search = SearchService(policy, store, embedder, config.retrieval)
     return Services(
         authenticator=authenticator,
+        auth=AuthService(
+            store=identity_store,
+            issuer=issuer,
+            known_roles=frozenset(policy.known_roles()),
+        ),
         documents=DocumentService(policy, store, embedder, config.chunking),
         search=search,
         answers=AnswerService(search, generator),
