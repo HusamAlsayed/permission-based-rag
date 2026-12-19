@@ -11,6 +11,8 @@ make run                # API docs at http://127.0.0.1:8000/docs
 make token USER_ID=alice ROLES=engineering
 make jira-story ISSUE_KEY=PROJ-123
 make github-pr REPO=owner/repo TITLE="My change" HEAD=feature/my-change
+make lint               # run formatting/lint checks
+make test               # run tests
 make check              # format, lint, types, tests
 ```
 

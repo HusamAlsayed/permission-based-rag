@@ -29,14 +29,14 @@ fmt:      ## format and auto-fix
 	$(PY) -m ruff format .
 	$(PY) -m ruff check --fix .
 
-lint:
+lint:     ## run formatting/lint checks (no auto-fix)
 	$(PY) -m ruff format --check .
 	$(PY) -m ruff check .
 
 types:
 	$(PY) -m mypy
 
-test:
+test:     ## run unit/integration tests
 	$(PY) -m pytest
 
 check: lint types test  ## everything that must pass before a commit
