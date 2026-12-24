@@ -53,7 +53,7 @@ watch(
       <div class="account">
         <p class="email">{{ session.email }}</p>
         <p class="roles"><RoleBadge v-for="role in session.roles" :key="role" :role="role" /></p>
-        <RouterLink :to="{ name: 'profile' }">Edit profile</RouterLink>
+        <RouterLink :to="{ name: 'profile' }">Your profile</RouterLink>
         <button type="button" @click="session.end('signed-out')">Sign out</button>
       </div>
     </header>

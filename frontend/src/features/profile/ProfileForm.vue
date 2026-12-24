@@ -24,13 +24,19 @@ const { values, errors, formError, isSubmitting, submit } = useForm({
   }),
   schema: profileSchema,
   submit: async (body) => {
+    isSaved.value = false
+    const sent = { ...values }
     const { full_name } = await api.updateProfile(body)
-    Object.assign(values, {
-      full_name,
-      current_password: '',
-      new_password: '',
-      confirmation: '',
-    })
+    const saved = { full_name, current_password: '', new_password: '', confirmation: '' }
+    // Keep what the user typed in the meantime.
+    for (const field of [
+      'full_name',
+      'current_password',
+      'new_password',
+      'confirmation',
+    ] as const) {
+      if (values[field] === sent[field]) values[field] = saved[field]
+    }
     isSaved.value = true
   },
 })

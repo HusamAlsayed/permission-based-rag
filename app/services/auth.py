@@ -140,7 +140,9 @@ class AuthService:
                     [FieldViolation("current_password", "is required to set a new password")]
                 )
             if not _verify_password(current_password, account.password_hash):
-                raise InvalidArgumentError([FieldViolation("current_password", "is not correct")])
+                raise InvalidArgumentError(
+                    [FieldViolation("current_password", "does not match your password")]
+                )
             password_hash = _hash_password(new_password)
         elif current_password is not None:
             raise InvalidArgumentError(

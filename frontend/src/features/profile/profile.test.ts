@@ -22,7 +22,7 @@ describe('editing the profile', () => {
     mockApi('get', '/v1/auth/profile', () => json(PROFILE))
     const requests = mockUpdate('Sam Lee')
     const { user } = await renderApp('/ask', { roles: ['support'] })
-    await user.click(await screen.findByRole('link', { name: 'Edit profile' }))
+    await user.click(await screen.findByRole('link', { name: 'Your profile' }))
 
     const name = await screen.findByLabelText('Full name')
     expect(name).toHaveValue('Alex Johnson')
@@ -89,7 +89,7 @@ describe('editing the profile', () => {
   it('shows a wrong current password next to its field and stays signed in', async () => {
     mockApi('put', '/v1/auth/profile', () =>
       apiError(400, 'INVALID_ARGUMENT', 'request validation failed', [
-        { field: 'current_password', description: 'is not correct' },
+        { field: 'current_password', description: 'does not match your password' },
       ]),
     )
     const { user, session, save } = await open()
@@ -98,9 +98,37 @@ describe('editing the profile', () => {
     await user.type(screen.getByLabelText('Repeat new password'), 'battery staple')
     await save()
 
-    expect(await screen.findByText('Is not correct.')).toBeVisible()
+    expect(await screen.findByText('Does not match your password.')).toBeVisible()
     expect(screen.getByLabelText('Current password')).toBeInvalid()
     expect(session.isActive).toBe(true)
+  })
+
+  it('does not claim success when a second save fails', async () => {
+    mockUpdate()
+    const { save } = await open()
+    await save()
+    await screen.findByText('Your profile is saved.')
+
+    mockApi('put', '/v1/auth/profile', () => apiError(500, 'INTERNAL', 'internal error'))
+    await save()
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.queryByText('Your profile is saved.')).not.toBeInTheDocument()
+  })
+
+  it('keeps what is typed while a save is under way', async () => {
+    let reply: (response: Response) => void = () => undefined
+    const response = new Promise<Response>((resolve) => (reply = resolve))
+    const requests = mockApi('put', '/v1/auth/profile', () => response)
+    const { user, name, save } = await open()
+    await user.type(name, ' ')
+    await save()
+    await user.type(screen.getByLabelText('New password'), 'battery')
+    reply(json(PROFILE))
+
+    await screen.findByRole('button', { name: 'Save changes' })
+    expect(requests).toHaveLength(1)
+    expect(name).toHaveValue('Alex Johnson')
+    expect(screen.getByLabelText('New password')).toHaveValue('battery')
   })
 
   it('explains a token without an account', async () => {
