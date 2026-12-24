@@ -1,0 +1,27 @@
+from pathlib import Path
+
+import pytest
+
+from app.cli.generate_openapi import check_openapi, render_openapi_json, write_openapi
+
+
+def test_render_openapi_json_contains_versioned_routes() -> None:
+    schema = render_openapi_json()
+    assert '"/v1/search"' in schema
+    assert '"/v1/auth/login"' in schema
+    assert '"openapi"' in schema
+
+
+def test_check_openapi_fails_when_file_is_outdated(tmp_path: Path) -> None:
+    output = tmp_path / "openapi.json"
+    output.write_text('{"stale":true}\n', encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="Run `make openapi`"):
+        check_openapi(output)
+
+
+def test_write_openapi_writes_expected_content(tmp_path: Path) -> None:
+    output = tmp_path / "openapi.json"
+    write_openapi(output)
+
+    assert output.read_text(encoding="utf-8") == render_openapi_json()

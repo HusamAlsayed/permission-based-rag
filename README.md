@@ -10,6 +10,7 @@ cp .env.example .env    # then set RAG_JWT_SECRET
 make auth-db-up
 make auth-db-migrate
 make run                # API docs at http://127.0.0.1:8000/docs
+make openapi            # regenerate openapi.json from current endpoints
 make token USER_ID=alice ROLES=engineering
 make jira-story ISSUE_KEY=PROJ-123
 make github-pr REPO=owner/repo TITLE="My change" HEAD=feature/my-change
