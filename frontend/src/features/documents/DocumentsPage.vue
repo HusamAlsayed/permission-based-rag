@@ -10,7 +10,7 @@ import { canChangeDocument } from '@/features/auth/permissions'
 import RoleBadge from '@/features/auth/RoleBadge.vue'
 import { useSessionStore } from '@/features/auth/session'
 import { formatDate } from '@/shared/format-date'
-import { tagList } from '@/shared/forms/fields'
+import { tags } from '@/shared/forms/fields'
 import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -19,10 +19,11 @@ import type { TableColumn } from '@/shared/ui/data-table'
 import DataTable from '@/shared/ui/DataTable.vue'
 import FormField from '@/shared/ui/FormField.vue'
 import IconButton from '@/shared/ui/IconButton.vue'
+import TagInput from '@/shared/ui/TagInput.vue'
 
 import DeleteDocument from './DeleteDocument.vue'
 import { documentsKey, invalidateDocuments } from './documents-cache'
-import { type DocumentFilters, filtersToQuery, hasFilters, parseFilters } from './documents-query'
+import { filtersToQuery, hasFilters, parseFilters } from './documents-query'
 import { useWriters } from './use-writers'
 
 const api = useApi()
@@ -46,12 +47,12 @@ const {
   refetch,
 } = useInfiniteQuery({
   queryKey: computed(() => documentsKey(filters.value)),
-  queryFn: ({ queryKey: [, { search, writer, tags }], pageParam, signal }) =>
+  queryFn: ({ queryKey: [, { search, writer, tags: chosen }], pageParam, signal }) =>
     api.listDocuments(
       {
         ...(search && { search }),
         ...(writer && { writer }),
-        ...(tags.length > 0 && { tags }),
+        ...(chosen.length > 0 && { tags: chosen }),
         ...(pageParam !== null && { page_token: pageParam }),
       },
       signal,
@@ -63,17 +64,12 @@ const {
 })
 const documents = computed(() => data.value?.pages.flatMap((page) => page.documents))
 
-const inputs = ({ search, writer, tags }: DocumentFilters) => ({
-  search,
-  writer,
-  tags: tags.join(', '),
-})
 const { values, errors, formError, submit } = useForm({
-  initial: () => inputs(filters.value),
+  initial: () => ({ ...filters.value }),
   schema: z.object({
     search: z.string().trim().max(300, 'Use at most 300 characters.'),
     writer: z.string().trim().max(128, 'Use at most 128 characters.'),
-    tags: tagList,
+    tags,
   }),
   submit: async (chosen) => {
     await router.push({ query: filtersToQuery(chosen) })
@@ -90,7 +86,7 @@ const writerOptions = computed(() => {
 })
 
 // Links, back and forward change the URL without the form.
-watch(filters, (current) => Object.assign(values, inputs(current)))
+watch(filters, (current) => Object.assign(values, current))
 
 type ColumnKey = 'title' | 'category' | 'tags' | 'roles' | 'writer' | 'updated' | 'actions'
 const columns = computed(() => {
@@ -153,13 +149,7 @@ function retry(): void {
       <input v-bind="control" v-model="values.search" class="input" type="search" />
     </FormField>
     <FormField v-slot="{ control }" label="Tags" :error="errors.tags">
-      <input
-        v-bind="control"
-        v-model="values.tags"
-        class="input"
-        placeholder="api, rollout"
-        autocapitalize="none"
-      />
+      <TagInput v-bind="control" v-model="values.tags" placeholder="Type a tag, then Enter" />
     </FormField>
     <FormField v-slot="{ control }" label="Writer" :error="errors.writer">
       <select v-bind="control" v-model="values.writer" class="input">

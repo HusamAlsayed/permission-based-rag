@@ -55,7 +55,7 @@ describe('the list of documents', () => {
     const { router, user } = await renderApp('/documents', { roles: ['support'] })
 
     await user.type(screen.getByLabelText('Title contains'), ' play ')
-    await user.type(screen.getByLabelText('Tags'), 'API, rollout')
+    await user.type(screen.getByLabelText('Tags'), 'API{Enter}rollout')
     await screen.findByRole('option', { name: 'Alice Adams' })
     await user.selectOptions(screen.getByLabelText('Writer'), 'Alice Adams')
     await user.click(screen.getByRole('button', { name: 'Filter' }))
@@ -80,7 +80,7 @@ describe('the list of documents', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Writer')).toHaveValue('alice')
     })
-    expect(screen.getByLabelText('Tags')).toHaveValue('api')
+    expect(screen.getByRole('button', { name: 'Remove tag api' })).toBeVisible()
     await waitFor(() => {
       expect(requests.at(-1)?.path).toBe('/v1/documents?writer=alice&tags=api')
     })
