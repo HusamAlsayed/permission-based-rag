@@ -15,6 +15,7 @@ import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseForm from '@/shared/ui/BaseForm.vue'
+import BaseSelect from '@/shared/ui/BaseSelect.vue'
 import type { TableColumn } from '@/shared/ui/data-table'
 import DataTable from '@/shared/ui/DataTable.vue'
 import FormField from '@/shared/ui/FormField.vue'
@@ -152,10 +153,10 @@ function retry(): void {
       <TagInput v-bind="control" v-model="values.tags" placeholder="Type a tag, then Enter" />
     </FormField>
     <FormField v-slot="{ control }" label="Writer" :error="errors.writer">
-      <select v-bind="control" v-model="values.writer" class="input">
+      <BaseSelect v-bind="control" v-model="values.writer">
         <option value="">Anyone</option>
         <option v-for="[id, name] in writerOptions" :key="id" :value="id">{{ name }}</option>
-      </select>
+      </BaseSelect>
     </FormField>
     <IconButton icon="filter" label="Filter" variant="primary" type="submit" />
   </BaseForm>
