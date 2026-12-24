@@ -1,3 +1,6 @@
+from collections.abc import Collection
+
+from app.domain.access import UserId
 from app.domain.identity import Invitation, UserAccount
 
 
@@ -17,3 +20,7 @@ class InMemoryIdentityStore:
 
     def get_user_by_email(self, email: str) -> UserAccount | None:
         return self._users_by_email.get(email)
+
+    def get_full_names(self, user_ids: Collection[UserId]) -> dict[UserId, str]:
+        accounts = self._users_by_email.values()
+        return {a.user_id: a.full_name for a in accounts if a.user_id in user_ids}

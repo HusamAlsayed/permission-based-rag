@@ -93,6 +93,9 @@ export function createApi({ baseUrl, getAccessToken, onTokenRejected }: ApiOptio
         }),
       ),
 
+    listWriters: (signal: AbortSignal) =>
+      send((headers) => http.GET('/v1/writers', { headers, signal })),
+
     createDocument: (body: CreateDocumentRequest) =>
       send((headers) => http.POST('/v1/documents', { body, headers })),
 

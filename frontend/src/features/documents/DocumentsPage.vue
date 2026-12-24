@@ -23,6 +23,7 @@ import IconButton from '@/shared/ui/IconButton.vue'
 import DeleteDocument from './DeleteDocument.vue'
 import { documentsKey, invalidateDocuments } from './documents-cache'
 import { type DocumentFilters, filtersToQuery, hasFilters, parseFilters } from './documents-query'
+import { useWriters } from './use-writers'
 
 const api = useApi()
 const session = useSessionStore()
@@ -77,6 +78,15 @@ const { values, errors, formError, submit } = useForm({
   submit: async (chosen) => {
     await router.push({ query: filtersToQuery(chosen) })
   },
+})
+
+const { names, writerName } = useWriters()
+const writerOptions = computed(() => {
+  const { writer } = filters.value
+  const options = [...names.value]
+  // A shared link may name someone who is not in the list, or not yet.
+  if (writer !== '' && !names.value.has(writer)) options.push([writer, writerName(writer)])
+  return options
 })
 
 // Links, back and forward change the URL without the form.
@@ -151,14 +161,11 @@ function retry(): void {
         autocapitalize="none"
       />
     </FormField>
-    <FormField v-slot="{ control }" label="Writer ID" :error="errors.writer">
-      <input
-        v-bind="control"
-        v-model="values.writer"
-        class="input"
-        autocapitalize="none"
-        spellcheck="false"
-      />
+    <FormField v-slot="{ control }" label="Writer" :error="errors.writer">
+      <select v-bind="control" v-model="values.writer" class="input">
+        <option value="">Anyone</option>
+        <option v-for="[id, name] in writerOptions" :key="id" :value="id">{{ name }}</option>
+      </select>
     </FormField>
     <IconButton icon="filter" label="Filter" variant="primary" type="submit" />
   </BaseForm>
@@ -204,12 +211,10 @@ function retry(): void {
       <template #writer="{ row }">
         <RouterLink
           v-if="row.writer !== null"
-          class="doc-id writer"
           :to="byWriter(row.writer)"
-          :title="row.writer"
-          :aria-label="`Only documents by ${row.writer}`"
+          :aria-label="`Only documents by ${writerName(row.writer)}`"
         >
-          {{ row.writer }}
+          {{ writerName(row.writer) }}
         </RouterLink>
         <template v-else>Unknown</template>
       </template>
@@ -283,15 +288,6 @@ function retry(): void {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-/* Most writer ids are UUIDs: the start is enough to tell them apart. */
-.writer {
-  display: block;
-  max-width: 7rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .date {

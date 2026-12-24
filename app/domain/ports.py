@@ -4,11 +4,11 @@ Protocols work like Go interfaces: an adapter satisfies one by having the right 
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import timedelta
 from typing import Protocol
 
-from app.domain.access import Principal, Visibility
+from app.domain.access import Principal, UserId, Visibility
 from app.domain.documents import (
     Chunk,
     DocumentFilter,
@@ -49,6 +49,8 @@ class ChunkStore(Protocol):
         cursor: uuid.UUID | None,
     ) -> DocumentPage: ...
 
+    def list_writers(self, visibility: Visibility) -> list[UserId]: ...
+
     def replace_document(
         self, document: StoredDocument, chunks: Sequence[Chunk], vectors: Sequence[Vector]
     ) -> None: ...
@@ -72,3 +74,5 @@ class IdentityStore(Protocol):
     def save_user(self, account: UserAccount) -> None: ...
 
     def get_user_by_email(self, email: str) -> UserAccount | None: ...
+
+    def get_full_names(self, user_ids: Collection[UserId]) -> Mapping[UserId, str]: ...

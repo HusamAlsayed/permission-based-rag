@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { DocumentSummary } from '@/api/client'
 import { renderApp } from '@/test/render-app'
@@ -26,6 +26,13 @@ const page = (documents: DocumentSummary[], next_page_token: string | null = nul
 
 const rowNames = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent)
 
+const mockWriters = (...writers: { user_id: string; full_name: string | null }[]) =>
+  mockApi('get', '/v1/writers', () => json({ writers }))
+
+beforeEach(() => {
+  mockWriters({ user_id: 'alice', full_name: 'Alice Adams' })
+})
+
 describe('the list of documents', () => {
   it('shows the documents the API returns', async () => {
     const requests = mockApi('get', '/v1/documents', () => page([playbook, handbook]))
@@ -34,7 +41,9 @@ describe('the list of documents', () => {
     const row = await screen.findByRole('row', { name: /Engineering playbook/ })
     expect(row).toHaveTextContent('eng-1')
     expect(row).toHaveTextContent('api, rollout')
-    expect(row).toHaveTextContent('alice')
+    await waitFor(() => {
+      expect(row).toHaveTextContent('Alice Adams')
+    })
     expect(row).toHaveTextContent('2026')
     expect(screen.getByRole('row', { name: /Support handbook/ })).toHaveTextContent('Unknown')
     expect(screen.getByText('2 documents')).toBeVisible()
@@ -47,7 +56,8 @@ describe('the list of documents', () => {
 
     await user.type(screen.getByLabelText('Title contains'), ' play ')
     await user.type(screen.getByLabelText('Tags'), 'API, rollout')
-    await user.type(screen.getByLabelText('Writer ID'), 'alice')
+    await screen.findByRole('option', { name: 'Alice Adams' })
+    await user.selectOptions(screen.getByLabelText('Writer'), 'Alice Adams')
     await user.click(screen.getByRole('button', { name: 'Filter' }))
 
     await waitFor(() => {
@@ -66,9 +76,9 @@ describe('the list of documents', () => {
     const requests = mockApi('get', '/v1/documents', () => page([playbook]))
     const { user } = await renderApp('/documents?tags=api', { roles: ['support'] })
 
-    await user.click(await screen.findByRole('link', { name: 'Only documents by alice' }))
+    await user.click(await screen.findByRole('link', { name: 'Only documents by Alice Adams' }))
     await waitFor(() => {
-      expect(screen.getByLabelText('Writer ID')).toHaveValue('alice')
+      expect(screen.getByLabelText('Writer')).toHaveValue('alice')
     })
     expect(screen.getByLabelText('Tags')).toHaveValue('api')
     await waitFor(() => {
@@ -77,7 +87,7 @@ describe('the list of documents', () => {
 
     await user.click(screen.getByRole('link', { name: 'Clear filters' }))
     await waitFor(() => {
-      expect(screen.getByLabelText('Writer ID')).toHaveValue('')
+      expect(screen.getByLabelText('Writer')).toHaveValue('')
     })
     expect(screen.queryByRole('link', { name: 'Clear filters' })).not.toBeInTheDocument()
   })
@@ -242,5 +252,32 @@ describe('the list of documents', () => {
     await renderApp('/documents', { roles: [role] })
     await screen.findByText('Engineering playbook')
     expect(screen.queryAllByRole('link', { name: 'Add document' })).toHaveLength(count)
+  })
+
+  it('tells apart writers with the same name, and shows the id of one without', async () => {
+    mockWriters(
+      { user_id: '190e5001-b1aa', full_name: 'Sam Lee' },
+      { user_id: '5b0c7c1e-93f2', full_name: 'Sam Lee' },
+      { user_id: 'cli-user', full_name: null },
+    )
+    mockApi('get', '/v1/documents', () => page([playbook]))
+    await renderApp('/documents', { roles: ['support'] })
+
+    await screen.findByRole('option', { name: 'cli-user' })
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Anyone',
+      'Sam Lee (190e5001)',
+      'Sam Lee (5b0c7c1e)',
+      'cli-user',
+    ])
+  })
+
+  it('still lists and filters documents when the names cannot be loaded', async () => {
+    mockApi('get', '/v1/writers', () => apiError(500, 'INTERNAL', 'internal error'))
+    mockApi('get', '/v1/documents', () => page([playbook]))
+    await renderApp('/documents?writer=alice', { roles: ['support'] })
+
+    expect(await screen.findByRole('link', { name: 'Only documents by alice' })).toBeVisible()
+    expect(screen.getByLabelText('Writer')).toHaveValue('alice')
   })
 })

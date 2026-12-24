@@ -82,7 +82,7 @@ def new_services(
             issuer=issuer,
             known_roles=frozenset(policy.known_roles()),
         ),
-        documents=DocumentService(policy, store, embedder, config.chunking),
+        documents=DocumentService(policy, store, embedder, config.chunking, identity_store),
         search=search,
         answers=AnswerService(search, generator),
     )

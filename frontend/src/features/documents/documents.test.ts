@@ -1,8 +1,14 @@
 import { screen } from '@testing-library/dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { renderApp } from '@/test/render-app'
 import { apiError, json, mockApi } from '@/test/server'
+
+beforeEach(() => {
+  mockApi('get', '/v1/writers', () =>
+    json({ writers: [{ user_id: 'alice', full_name: 'Alice Adams' }] }),
+  )
+})
 
 describe('adding a document', () => {
   async function fillIn(roles: string[], share: string) {
@@ -226,7 +232,7 @@ describe('reading a document', () => {
 
     expect(await screen.findByRole('heading', { name: 'Playbook' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Reviews' })).toBeVisible()
-    expect(screen.getByText('alice')).toBeVisible()
+    expect(await screen.findByText('Alice Adams')).toBeVisible()
     expect(screen.queryAllByRole('button', { name: 'Actions for Playbook' })).toHaveLength(count)
   })
 

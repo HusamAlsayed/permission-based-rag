@@ -129,6 +129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/writers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Writers
+         * @description List who wrote the documents the caller may read, by name.
+         */
+        get: operations["list_writers_v1_writers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -424,6 +444,19 @@ export interface components {
              */
             next_page_token: string | null;
         };
+        /** ListWritersResponse */
+        ListWritersResponse: {
+            /**
+             * Writers
+             * @example [
+             *       {
+             *         "full_name": "Alice Adams",
+             *         "user_id": "alice"
+             *       }
+             *     ]
+             */
+            writers: components["schemas"]["WriterBody"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             email: components["schemas"]["Email"];
@@ -579,6 +612,20 @@ export interface components {
              */
             tags: components["schemas"]["Label"][];
             title: components["schemas"]["Title"];
+        };
+        /** WriterBody */
+        WriterBody: {
+            /**
+             * Full Name
+             * @description Null if there is no account with this id.
+             * @example Alice Adams
+             */
+            full_name: string | null;
+            /**
+             * User Id
+             * @example alice
+             */
+            user_id: string;
         };
     };
     responses: never;
@@ -993,6 +1040,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_writers_v1_writers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListWritersResponse"];
                 };
             };
             /** @description Client Error */

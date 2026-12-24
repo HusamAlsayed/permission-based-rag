@@ -15,12 +15,14 @@ import MarkdownText from '@/shared/ui/MarkdownText.vue'
 
 import DeleteDocument from './DeleteDocument.vue'
 import { documentKey, invalidateDocuments } from './documents-cache'
+import { useWriters } from './use-writers'
 
 const { docId } = defineProps<{ docId: string }>()
 
 const api = useApi()
 const session = useSessionStore()
 const queryClient = useQueryClient()
+const { writerName } = useWriters()
 const deletedId = ref<string | null>(null)
 
 const { data, error, isFetching, refetch } = useQuery({
@@ -98,7 +100,7 @@ function onDeleted(): void {
       </div>
       <div>
         <dt>Writer</dt>
-        <dd :class="{ 'doc-id': info.writer !== null }">{{ info.writer ?? 'Unknown' }}</dd>
+        <dd>{{ info.writer === null ? 'Unknown' : writerName(info.writer) }}</dd>
       </div>
       <div>
         <dt>Document ID</dt>

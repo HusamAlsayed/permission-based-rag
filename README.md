@@ -81,6 +81,8 @@ Document endpoints, besides create, update and delete:
   UTC), `tags` (repeatable, all must match), `search` (in the title). Pages with `limit` and
   `page_token`.
 - `GET /v1/documents/{doc_id}`: one document with its full text.
+- `GET /v1/writers`: id and name of everyone who wrote a document the caller may read, for the
+  `writer` filter.
 
 Documents indexed before these endpoints existed have no `writer` and no `content` (both
 `null`). Updating one with `PUT` stores its content; its writer stays unknown.
