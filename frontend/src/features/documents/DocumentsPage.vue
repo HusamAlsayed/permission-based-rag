@@ -1,0 +1,266 @@
+<script setup lang="ts">
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/vue-query'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { z } from 'zod'
+
+import { useApi, type DocumentSummary } from '@/api/client'
+import { describeError } from '@/api/errors'
+import { canChangeDocument } from '@/features/auth/permissions'
+import RoleBadge from '@/features/auth/RoleBadge.vue'
+import { useSessionStore } from '@/features/auth/session'
+import { tagList } from '@/shared/forms/fields'
+import { useForm } from '@/shared/forms/use-form'
+import BaseAlert from '@/shared/ui/BaseAlert.vue'
+import BaseButton from '@/shared/ui/BaseButton.vue'
+import BaseForm from '@/shared/ui/BaseForm.vue'
+import type { TableColumn } from '@/shared/ui/data-table'
+import DataTable from '@/shared/ui/DataTable.vue'
+import FormField from '@/shared/ui/FormField.vue'
+
+import { documentsKey } from './documents-cache'
+import { type DocumentFilters, filtersToQuery, hasFilters, parseFilters } from './documents-query'
+
+const api = useApi()
+const session = useSessionStore()
+const route = useRoute()
+const router = useRouter()
+
+const filters = computed(() => parseFilters(route.query))
+const isFiltered = computed(() => hasFilters(filters.value))
+
+const {
+  data,
+  error,
+  isFetching,
+  isFetchingNextPage,
+  isFetchNextPageError,
+  isPlaceholderData,
+  hasNextPage,
+  fetchNextPage,
+  refetch,
+} = useInfiniteQuery({
+  queryKey: computed(() => documentsKey(filters.value)),
+  queryFn: ({ queryKey: [, { search, writer, tags }], pageParam, signal }) =>
+    api.listDocuments(
+      {
+        ...(search && { search }),
+        ...(writer && { writer }),
+        ...(tags.length > 0 && { tags }),
+        ...(pageParam !== null && { page_token: pageParam }),
+      },
+      signal,
+    ),
+  initialPageParam: null as string | null,
+  getNextPageParam: (lastPage) => lastPage.next_page_token,
+  // Without it the table, and the keyboard focus in it, would vanish while a filter loads.
+  placeholderData: keepPreviousData,
+})
+const documents = computed(() => data.value?.pages.flatMap((page) => page.documents))
+
+const inputs = ({ search, writer, tags }: DocumentFilters) => ({
+  search,
+  writer,
+  tags: tags.join(', '),
+})
+const { values, errors, formError, submit } = useForm({
+  initial: () => inputs(filters.value),
+  schema: z.object({
+    search: z.string().trim().max(300, 'Use at most 300 characters.'),
+    writer: z.string().trim().max(128, 'Use at most 128 characters.'),
+    tags: tagList,
+  }),
+  submit: async (chosen) => {
+    await router.push({ query: filtersToQuery(chosen) })
+  },
+})
+
+// Links, back and forward change the URL without the form.
+watch(filters, (current) => Object.assign(values, inputs(current)))
+
+type ColumnKey = 'title' | 'category' | 'tags' | 'roles' | 'writer' | 'updated' | 'actions'
+const columns = computed(() => {
+  const all: TableColumn<DocumentSummary, ColumnKey>[] = [
+    { key: 'title', label: 'Title', isRowHeader: true },
+    { key: 'category', label: 'Category', text: (document) => document.category },
+    { key: 'tags', label: 'Tags', text: (document) => document.tags.join(', ') },
+    { key: 'roles', label: 'Shared with' },
+    { key: 'writer', label: 'Writer' },
+    { key: 'updated', label: 'Updated' },
+  ]
+  if (session.can('documents.write')) all.push({ key: 'actions', label: 'Actions' })
+  return all
+})
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const formatDate = (timestamp: string): string => dateFormat.format(new Date(timestamp))
+
+const byWriter = (writer: string) => ({ query: filtersToQuery({ ...filters.value, writer }) })
+
+function retry(): void {
+  void (isFetchNextPageError.value ? fetchNextPage() : refetch())
+}
+</script>
+
+<template>
+  <h1>Documents</h1>
+  <p class="lead">Everything your roles can see.</p>
+
+  <BaseForm class="filters card page-body" :submit="submit" :error="formError">
+    <FormField v-slot="{ control }" label="Title contains" :error="errors.search">
+      <input v-bind="control" v-model="values.search" class="input" type="search" />
+    </FormField>
+    <FormField v-slot="{ control }" label="Tags" :error="errors.tags">
+      <input
+        v-bind="control"
+        v-model="values.tags"
+        class="input"
+        placeholder="api, rollout"
+        autocapitalize="none"
+      />
+    </FormField>
+    <FormField v-slot="{ control }" label="Writer ID" :error="errors.writer">
+      <input
+        v-bind="control"
+        v-model="values.writer"
+        class="input"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+    </FormField>
+    <BaseButton type="submit">Filter</BaseButton>
+  </BaseForm>
+
+  <section class="results" aria-label="Results" :aria-busy="isFetching">
+    <div v-if="documents || !error" class="actions">
+      <p role="status" class="summary">
+        <template v-if="documents === undefined || isPlaceholderData">Loading…</template>
+        <template v-else-if="documents.length > 0">
+          {{ hasNextPage ? 'First ' : '' }}{{ documents.length }}
+          {{ documents.length === 1 ? 'document' : 'documents' }}
+        </template>
+        <template v-else-if="isFiltered">No document matches these filters.</template>
+        <template v-else>There are no documents for your roles yet.</template>
+      </p>
+      <RouterLink v-if="isFiltered" :to="{ name: 'documents' }">Clear filters</RouterLink>
+    </div>
+
+    <DataTable
+      v-if="documents && documents.length > 0"
+      label="Documents"
+      :columns="columns"
+      :rows="documents"
+      :row-key="(document) => document.doc_id"
+    >
+      <template #title="{ row }">
+        <span class="title">{{ row.title }}</span>
+        <span class="doc-id">{{ row.doc_id }}</span>
+      </template>
+      <template #roles="{ row }">
+        <span class="roles">
+          <RoleBadge v-for="role in row.allowed_roles" :key="role" :role="role" />
+        </span>
+      </template>
+      <template #writer="{ row }">
+        <RouterLink
+          v-if="row.writer !== null"
+          class="doc-id writer"
+          :to="byWriter(row.writer)"
+          :title="row.writer"
+          :aria-label="`Only documents by ${row.writer}`"
+        >
+          {{ row.writer }}
+        </RouterLink>
+        <template v-else>Unknown</template>
+      </template>
+      <template #updated="{ row }">
+        <time class="date" :datetime="row.updated_at">{{ formatDate(row.updated_at) }}</time>
+      </template>
+      <template #actions="{ row }">
+        <RouterLink
+          v-if="canChangeDocument(session.roles, row.allowed_roles)"
+          class="edit"
+          :to="{ name: 'document-edit', params: { docId: row.doc_id } }"
+          :aria-label="`Edit or delete ${row.title}`"
+        >
+          Edit or delete
+        </RouterLink>
+      </template>
+    </DataTable>
+
+    <BaseAlert v-if="error && !isFetching" tone="error">
+      <p>{{ describeError(error) }}</p>
+      <p><BaseButton variant="secondary" @click="retry">Try again</BaseButton></p>
+    </BaseAlert>
+    <div v-else-if="hasNextPage && !isPlaceholderData" class="actions">
+      <BaseButton variant="secondary" :busy="isFetchingNextPage" @click="fetchNextPage()">
+        {{ isFetchingNextPage ? 'Loading…' : 'Show more' }}
+      </BaseButton>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.filters {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.summary {
+  color: var(--color-ink-soft);
+}
+
+.title {
+  display: block;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.title + .doc-id {
+  color: var(--color-ink-soft);
+  font-weight: 400;
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Most writer ids are UUIDs: the start is enough to tell them apart. */
+.writer {
+  display: block;
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date,
+.edit {
+  white-space: nowrap;
+}
+
+@media (width >= 48rem) {
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: start;
+  }
+
+  /* Lines the button up with the inputs, below the height of a label. */
+  .filters > button {
+    margin-top: calc(1.55rem + var(--space-1));
+  }
+
+  .filters > [role='alert'] {
+    grid-column: 1 / -1;
+  }
+}
+</style>

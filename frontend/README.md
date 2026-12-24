@@ -1,6 +1,6 @@
 # Frontend
 
-Vue 3 and TypeScript. Ask questions, search passages, and add, replace or delete documents.
+Vue 3 and TypeScript. Ask questions, search passages, and list, add, edit or delete documents.
 Administrators can also invite people.
 
 ## Run
@@ -41,8 +41,9 @@ Then open `http://localhost:5173/accept-invitation#token=<invitation_token>`.
 | `src/shared/`           | Form handling and UI components; may not import from features       |
 | `src/test/`             | Mounts the real app for tests, with only the network faked          |
 
-To add a page: a component in its feature folder and one entry in `src/app/router.ts`. To call a
-new endpoint: `make openapi web-api`, then one function in `src/api/client.ts`.
+To add a page: a component in its feature folder and one entry in `src/app/router.ts`. To show a
+table: `src/shared/ui/DataTable.vue`, with a list of columns and a slot for each cell that is more
+than text. To call a new endpoint: `make openapi web-api`, then one function in `src/api/client.ts`.
 
 ## Decisions
 

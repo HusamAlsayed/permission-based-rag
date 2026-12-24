@@ -59,39 +59,73 @@ describe('adding a document', () => {
 })
 
 describe('changing a document', () => {
-  it('starts from what the search showed, and replaces the document', async () => {
-    mockApi('post', '/v1/search', () =>
-      json({
-        results: [
-          {
-            score: 0.9,
-            doc_id: 'eng-1',
-            title: 'Playbook',
-            category: 'engineering',
-            tags: ['api', 'rollout'],
-            chunk_index: 0,
-            text: 'Old text',
-          },
-        ],
-      }),
-    )
+  const stored = {
+    document: {
+      doc_id: 'eng-1',
+      title: 'Playbook',
+      category: 'engineering',
+      tags: ['api', 'rollout'],
+      allowed_roles: ['engineering', 'support'],
+      writer: 'alice',
+      updated_at: '2026-12-24T19:30:00Z',
+    },
+    content: 'Old text',
+  }
+
+  it('starts from the stored document and saves the changes', async () => {
+    const reads = mockApi('get', '/v1/documents/eng-1', () => json(stored))
     const updates = mockApi('put', '/v1/documents/eng-1', () =>
       json({ doc_id: 'eng-1', chunks_indexed: 1 }),
     )
-    const { user } = await renderApp('/search?q=api', { roles: ['engineering'] })
-    await user.click(await screen.findByRole('link', { name: 'Replace or delete Playbook' }))
+    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
 
-    expect(await screen.findByLabelText('Title')).toHaveValue('Playbook')
-    expect(screen.getByLabelText('Tags (optional)')).toHaveValue('api, rollout')
-    await user.click(screen.getByRole('checkbox', { name: 'engineering' }))
-    await user.type(screen.getByLabelText('Text'), 'New text')
-    await user.click(screen.getByRole('button', { name: 'Replace document' }))
+    const text = await screen.findByLabelText('Text')
+    expect(text).toHaveValue('Old text')
+    expect(screen.getByLabelText('Title')).toHaveValue('Playbook')
+    expect(screen.getByRole('checkbox', { name: 'support' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'hr' })).not.toBeChecked()
+    await user.clear(text)
+    await user.type(text, 'New text')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-    expect(await screen.findByText(/The document is replaced/)).toBeVisible()
-    expect(updates[0]?.body).toMatchObject({ allowed_roles: ['engineering'], content: 'New text' })
+    expect(await screen.findByText(/The changes are saved/)).toBeVisible()
+    expect(reads).toHaveLength(1)
+    expect(updates.map((request) => request.body)).toEqual([
+      {
+        title: 'Playbook',
+        category: 'engineering',
+        tags: ['api', 'rollout'],
+        allowed_roles: ['engineering', 'support'],
+        content: 'New text',
+      },
+    ])
+  })
+
+  it('loads the document again each time it is opened', async () => {
+    const versions = [stored, { ...stored, content: 'Text by a colleague' }]
+    mockApi('get', '/v1/documents/eng-1', () => json(versions.shift() ?? stored))
+    mockApi('get', '/v1/documents', () => json({ documents: [], next_page_token: null }))
+    const { router } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
+    expect(await screen.findByLabelText('Text')).toHaveValue('Old text')
+
+    await router.push('/documents')
+    await screen.findByText(/There are no documents/)
+    await router.push('/documents/eng-1/edit')
+
+    expect(await screen.findByLabelText('Text')).toHaveValue('Text by a colleague')
+  })
+
+  it('explains when the text of an old document is not available', async () => {
+    mockApi('get', '/v1/documents/eng-1', () => json({ ...stored, content: null }))
+    await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
+
+    expect(await screen.findByText(/was not kept when it was added/)).toBeVisible()
+    expect(screen.getByLabelText('Text')).toHaveValue('')
+    expect(screen.getByLabelText('Title')).toHaveValue('Playbook')
   })
 
   it('deletes only after confirmation', async () => {
+    mockApi('get', '/v1/documents/eng-1', () => json(stored))
     const deletions = mockApi(
       'delete',
       '/v1/documents/eng-1',
@@ -109,14 +143,25 @@ describe('changing a document', () => {
     expect(deletions).toHaveLength(1)
   })
 
-  it('says when the document is missing or belongs to someone else', async () => {
-    mockApi('delete', '/v1/documents/hr-1', () =>
-      apiError(404, 'NOT_FOUND', "document 'hr-1' does not exist or is not yours to change"),
+  it('says when the document is readable but belongs to someone else', async () => {
+    mockApi('get', '/v1/documents/eng-1', () => json(stored))
+    mockApi('delete', '/v1/documents/eng-1', () =>
+      apiError(404, 'NOT_FOUND', "document 'eng-1' does not exist or is not yours to change"),
     )
-    const { user } = await renderApp('/documents/hr-1/edit', { roles: ['engineering'] })
+    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['hr', 'support'] })
     await user.click(await screen.findByRole('button', { name: 'Delete document' }))
     await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('not yours to change')
+  })
+
+  it('says when the document does not exist', async () => {
+    mockApi('get', '/v1/documents/gone', () =>
+      apiError(404, 'NOT_FOUND', "document 'gone' does not exist"),
+    )
+    await renderApp('/documents/gone/edit', { roles: ['engineering'] })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Document 'gone' does not exist.")
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
   })
 })

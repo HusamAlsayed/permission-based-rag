@@ -79,7 +79,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Documents
+         * @description List the documents the caller may read; administrators see all of them.
+         */
+        get: operations["list_documents_v1_documents_get"];
         put?: never;
         /** Create Document */
         post: operations["create_document_v1_documents_post"];
@@ -96,7 +100,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Document */
+        get: operations["get_document_v1_documents__doc_id__get"];
         /** Update Document */
         put: operations["update_document_v1_documents__doc_id__put"];
         post?: never;
@@ -233,6 +238,52 @@ export interface components {
              */
             doc_id: string;
         };
+        /** DocumentSummary */
+        DocumentSummary: {
+            /**
+             * Allowed Roles
+             * @example [
+             *       "engineering",
+             *       "support"
+             *     ]
+             */
+            allowed_roles: string[];
+            /**
+             * Category
+             * @example engineering
+             */
+            category: string;
+            /**
+             * Doc Id
+             * @example eng-rollout-001
+             */
+            doc_id: string;
+            /**
+             * Tags
+             * @example [
+             *       "api",
+             *       "rollout"
+             *     ]
+             */
+            tags: string[];
+            /**
+             * Title
+             * @example Engineering playbook
+             */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @example 2026-12-24T19:30:00Z
+             */
+            updated_at: string;
+            /**
+             * Writer
+             * @description User id of the creator; null if the document predates this field.
+             * @example alice
+             */
+            writer: string | null;
+        };
         /** @example engineer@example.com */
         Email: string;
         /** ErrorBody */
@@ -300,6 +351,16 @@ export interface components {
         };
         /** @example Alex Johnson */
         FullName: string;
+        /** GetDocumentResponse */
+        GetDocumentResponse: {
+            /**
+             * Content
+             * @description The full text; null if the document was indexed before originals were kept.
+             * @example Use peer reviews and CI checks before merging any change.
+             */
+            content: string | null;
+            document: components["schemas"]["DocumentSummary"];
+        };
         /** InviteRequest */
         InviteRequest: {
             email: components["schemas"]["Email"];
@@ -333,6 +394,36 @@ export interface components {
         };
         /** @example engineering */
         Label: string;
+        /** ListDocumentsResponse */
+        ListDocumentsResponse: {
+            /**
+             * Documents
+             * @example [
+             *       {
+             *         "allowed_roles": [
+             *           "engineering",
+             *           "support"
+             *         ],
+             *         "category": "engineering",
+             *         "doc_id": "eng-rollout-001",
+             *         "tags": [
+             *           "api",
+             *           "rollout"
+             *         ],
+             *         "title": "Engineering playbook",
+             *         "updated_at": "2026-12-24T19:30:00Z",
+             *         "writer": "alice"
+             *       }
+             *     ]
+             */
+            documents: components["schemas"]["DocumentSummary"][];
+            /**
+             * Next Page Token
+             * @description Pass as page_token to get the next page; null on the last one.
+             * @example 1b4e28ba-2fa1-5bd2-883f-0016d3cca427
+             */
+            next_page_token: string | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             email: components["schemas"]["Email"];
@@ -463,6 +554,8 @@ export interface components {
         };
         /** @example Engineering playbook */
         Title: string;
+        /** @example playbook */
+        TitleSearch: string;
         /** UpdateDocumentRequest */
         UpdateDocumentRequest: {
             /**
@@ -664,6 +757,58 @@ export interface operations {
             };
         };
     };
+    list_documents_v1_documents_get: {
+        parameters: {
+            query?: {
+                /** @description User id of the document's creator. */
+                writer?: string | null;
+                /** @description Last updated on or after this day (UTC). */
+                from_date?: string | null;
+                /** @description Last updated on or before this day (UTC). */
+                to_date?: string | null;
+                /** @description Repeat for several tags; a document must have all of them. */
+                tags?: components["schemas"]["Label"][];
+                /** @description Text the title contains, ignoring case. Use /v1/search to search content. */
+                search?: components["schemas"]["TitleSearch"] | null;
+                limit?: number;
+                /** @description next_page_token of the previous page. Keep the filters the same. */
+                page_token?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListDocumentsResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     create_document_v1_documents_post: {
         parameters: {
             query?: never;
@@ -684,6 +829,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_document_v1_documents__doc_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetDocumentResponse"];
                 };
             };
             /** @description Client Error */

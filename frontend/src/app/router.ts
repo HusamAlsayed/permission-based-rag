@@ -51,6 +51,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Search', permission: 'documents.read' },
       },
       {
+        path: 'documents',
+        name: 'documents',
+        component: () => import('@/features/documents/DocumentsPage.vue'),
+        meta: { title: 'Documents', permission: 'documents.read' },
+      },
+      {
         path: 'documents/new',
         name: 'document-new',
         component: () => import('@/features/documents/AddDocumentPage.vue'),
@@ -61,7 +67,7 @@ const routes: RouteRecordRaw[] = [
         name: 'document-edit',
         component: () => import('@/features/documents/EditDocumentPage.vue'),
         props: true,
-        meta: { title: 'Replace or delete a document', permission: 'documents.write' },
+        meta: { title: 'Edit or delete a document', permission: 'documents.write' },
       },
       {
         path: 'invitations/new',

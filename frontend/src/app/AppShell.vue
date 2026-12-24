@@ -22,6 +22,7 @@ interface Link {
 const links: readonly Link[] = [
   { name: 'ask', label: 'Ask', icon: 'ask', permission: 'documents.read' },
   { name: 'search', label: 'Search', icon: 'search', permission: 'documents.read' },
+  { name: 'documents', label: 'Documents', icon: 'documents', permission: 'documents.read' },
   { name: 'document-new', label: 'Add document', icon: 'add', permission: 'documents.write' },
   { name: 'invite', label: 'Invite', icon: 'invite', permission: 'users.invite' },
 ]

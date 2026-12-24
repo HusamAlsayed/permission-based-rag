@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
 import { shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
-import { z } from 'zod'
 
 import { useApi, type IndexedDocument } from '@/api/client'
-import { invalidateSearches } from '@/features/search/search-cache'
-import { documentId } from '@/shared/forms/fields'
 import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -15,10 +11,10 @@ import FormField from '@/shared/ui/FormField.vue'
 
 import { emptyDocument, newDocumentSchema } from './document-form'
 import DocumentFields from './DocumentFields.vue'
+import { invalidateDocuments } from './documents-cache'
 
 const api = useApi()
 const queryClient = useQueryClient()
-const router = useRouter()
 const added = shallowRef<IndexedDocument | null>(null)
 
 const document = useForm({
@@ -28,15 +24,7 @@ const document = useForm({
     added.value = null
     added.value = await api.createDocument(body)
     document.reset()
-    void invalidateSearches(queryClient)
-  },
-})
-
-const existing = useForm({
-  initial: () => ({ doc_id: '' }),
-  schema: z.object({ doc_id: documentId }),
-  submit: async ({ doc_id }) => {
-    await router.push({ name: 'document-edit', params: { docId: doc_id } })
+    void invalidateDocuments(queryClient)
   },
 })
 </script>
@@ -73,33 +61,10 @@ const existing = useForm({
     <BaseAlert v-if="added" tone="success">
       <p>
         Added as <span class="doc-id">{{ added.doc_id }}</span>, split into
-        {{ added.chunks_indexed }} {{ added.chunks_indexed === 1 ? 'passage' : 'passages' }}. Keep
-        the ID: you need it to replace or delete the document.
+        {{ added.chunks_indexed }} {{ added.chunks_indexed === 1 ? 'passage' : 'passages' }}.
       </p>
+      <p><RouterLink :to="{ name: 'documents' }">See all documents</RouterLink></p>
     </BaseAlert>
-
-    <section class="existing stack">
-      <h2>Replace or delete an existing document</h2>
-      <BaseForm class="stack" :submit="existing.submit" :error="existing.formError.value">
-        <FormField
-          v-slot="{ control }"
-          label="ID of the document"
-          hint="Search results show it below each passage."
-          :error="existing.errors.value.doc_id"
-        >
-          <input
-            v-bind="control"
-            v-model="existing.values.doc_id"
-            class="input"
-            autocapitalize="none"
-            spellcheck="false"
-          />
-        </FormField>
-        <div class="actions">
-          <BaseButton type="submit" variant="secondary">Open</BaseButton>
-        </div>
-      </BaseForm>
-    </section>
   </div>
 </template>
 
@@ -107,11 +72,5 @@ const existing = useForm({
 .sections {
   display: grid;
   gap: var(--space-5);
-}
-
-.existing {
-  margin-top: var(--space-5);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--color-line);
 }
 </style>

@@ -19,9 +19,9 @@ const { result, canEdit } = defineProps<{ result: SearchResult; canEdit: boolean
       <RouterLink
         v-if="canEdit"
         :to="{ name: 'document-edit', params: { docId: result.doc_id } }"
-        :aria-label="`Replace or delete ${result.title}`"
+        :aria-label="`Edit or delete ${result.title}`"
       >
-        Replace or delete
+        Edit or delete
       </RouterLink>
     </footer>
   </article>
