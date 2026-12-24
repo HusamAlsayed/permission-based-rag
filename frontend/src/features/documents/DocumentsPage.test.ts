@@ -39,7 +39,7 @@ describe('the list of documents', () => {
     await renderApp('/documents', { roles: ['support'] })
 
     const row = await screen.findByRole('row', { name: /Engineering playbook/ })
-    expect(row).toHaveTextContent('eng-1')
+    expect(row).not.toHaveTextContent('eng-1')
     expect(row).toHaveTextContent('api, rollout')
     await waitFor(() => {
       expect(row).toHaveTextContent('Alice Adams')

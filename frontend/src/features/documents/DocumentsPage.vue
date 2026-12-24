@@ -191,7 +191,6 @@ function retry(): void {
         <RouterLink class="title" :to="{ name: 'document', params: { docId: row.doc_id } }">
           {{ row.title }}
         </RouterLink>
-        <span class="doc-id">{{ row.doc_id }}</span>
       </template>
       <template #roles="{ row }">
         <span class="roles">
@@ -269,11 +268,6 @@ function retry(): void {
   overflow-wrap: anywhere;
 }
 
-.title + .doc-id {
-  color: var(--color-ink-soft);
-  font-weight: 400;
-}
-
 .roles {
   display: flex;
   flex-wrap: wrap;
@@ -284,10 +278,10 @@ function retry(): void {
   white-space: nowrap;
 }
 
-/* As tall as the buttons, but without making the row taller. */
+/* The space around the icons must not make the row taller, or move them away from the header. */
 .buttons {
   display: flex;
-  margin-block: calc(-1 * var(--space-2));
+  margin: calc(-1 * var(--space-2)) -0.6875rem;
 }
 
 @media (width >= 48rem) {
