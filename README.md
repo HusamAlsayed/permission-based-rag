@@ -7,6 +7,8 @@ Question answering and content generation over documents, limited to what each u
 ```bash
 make install
 cp .env.example .env    # then set RAG_JWT_SECRET
+make auth-db-up
+make auth-db-migrate
 make run                # API docs at http://127.0.0.1:8000/docs
 make token USER_ID=alice ROLES=engineering
 make jira-story ISSUE_KEY=PROJ-123
@@ -58,6 +60,15 @@ Use it to deliver a Jira story end-to-end in an isolated worktree, including
 
 To add an endpoint: a schema file, a service method, a route file, one line in
 `app/api/server.py`.
+
+Authentication endpoints:
+- `POST /v1/auth/invitations` (admin only): invite a user with a position/role.
+- `POST /v1/auth/reset-password`: consume invitation token and set password.
+- `POST /v1/auth/login`: exchange credentials for an access token.
+
+Auth invitation/user state is persisted in Postgres configured by
+`auth_store` in `config.yaml`. Use `make auth-db-up` and
+`make auth-db-migrate` before running the API locally.
 
 ## Permissions
 

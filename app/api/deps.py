@@ -10,6 +10,7 @@ from app.domain.access import Principal
 from app.domain.ports import Authenticator
 from app.errors import UnauthenticatedError
 from app.services.answers import AnswerService
+from app.services.auth import AuthService
 from app.services.documents import DocumentService
 from app.services.search import SearchService
 
@@ -17,6 +18,7 @@ from app.services.search import SearchService
 @dataclass(frozen=True, slots=True)
 class Services:
     authenticator: Authenticator
+    auth: AuthService
     documents: DocumentService
     search: SearchService
     answers: AnswerService

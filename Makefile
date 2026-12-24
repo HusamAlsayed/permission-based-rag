@@ -5,7 +5,7 @@ export
 PY ?= .venv/bin/python
 BASE ?= main
 
-.PHONY: install run dev token jira-story github-pr fmt lint types test check
+.PHONY: install run dev auth-db-up auth-db-down auth-db-migrate token jira-story github-pr fmt lint types test check
 
 install:  ## install runtime and dev dependencies
 	$(PY) -m pip install -r requirements-dev.txt
@@ -15,6 +15,15 @@ run:      ## start the server using config.yaml
 
 dev:      ## start the server with auto-reload
 	$(PY) -m uvicorn --factory app.main:create_app --reload --reload-dir app
+
+auth-db-up: ## start local Postgres for auth state
+	docker compose up -d postgres
+
+auth-db-down: ## stop local Postgres for auth state
+	docker compose down
+
+auth-db-migrate: ## apply auth schema migrations
+	$(PY) -m app.cli.migrate_auth_store
 
 token:    ## make token USER_ID=alice ROLES=engineering,support
 	@$(PY) -m app.cli.issue_token --user "$(USER_ID)" --roles "$(ROLES)"

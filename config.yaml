@@ -11,6 +11,13 @@ auth:
   issuer: best-practices-rag
   audience: best-practices-rag
 
+auth_store:
+  # Shared auth state for invitations and credentials.
+  host: 127.0.0.1
+  port: 5432
+  database: rag_auth
+  user: rag_auth
+
 llm:
   model: claude-opus-5-5
   max_tokens: 16000
