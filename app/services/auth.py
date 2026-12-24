@@ -60,7 +60,7 @@ class AuthService:
     ) -> InviteResult:
         if ADMIN_ROLE not in principal.roles:
             raise PermissionDeniedError("only admins may invite users")
-        self._validate_invite(email=email, full_name=full_name, position=position)
+        self._validate_invite(full_name=full_name, position=position)
         token = secrets.token_urlsafe(32)
         expires_at = datetime.now(UTC) + INVITATION_TTL
         invitation = Invitation(
@@ -112,10 +112,8 @@ class AuthService:
             roles=tuple(sorted(account.roles)),
         )
 
-    def _validate_invite(self, *, email: str, full_name: str, position: RoleName) -> None:
+    def _validate_invite(self, *, full_name: str, position: RoleName) -> None:
         violations: list[FieldViolation] = []
-        if "@" not in email:
-            violations.append(FieldViolation("email", "must be a valid email address"))
         if not full_name.strip():
             violations.append(FieldViolation("full_name", "must not be empty"))
         if position not in self._known_roles:
