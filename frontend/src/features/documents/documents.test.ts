@@ -143,16 +143,38 @@ describe('changing a document', () => {
     expect(deletions).toHaveLength(1)
   })
 
-  it('says when the document is readable but belongs to someone else', async () => {
+  it('offers no changes to someone who can only read the document', async () => {
+    mockApi('get', '/v1/documents/eng-1', () => json(stored))
+    await renderApp('/documents/eng-1/edit', { roles: ['hr', 'support'] })
+
+    expect(await screen.findByText(/none of your roles may change it/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Save|Delete/ })).not.toBeInTheDocument()
+  })
+
+  it('shows why deleting failed', async () => {
     mockApi('get', '/v1/documents/eng-1', () => json(stored))
     mockApi('delete', '/v1/documents/eng-1', () =>
       apiError(404, 'NOT_FOUND', "document 'eng-1' does not exist or is not yours to change"),
     )
-    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['hr', 'support'] })
+    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
     await user.click(await screen.findByRole('button', { name: 'Delete document' }))
     await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('not yours to change')
+  })
+
+  it('lets the user take off a role that no longer exists', async () => {
+    const document = { ...stored.document, allowed_roles: ['engineering', 'legal'] }
+    mockApi('get', '/v1/documents/eng-1', () => json({ ...stored, document }))
+    const updates = mockApi('put', '/v1/documents/eng-1', () =>
+      json({ doc_id: 'eng-1', chunks_indexed: 1 }),
+    )
+    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
+    await user.click(await screen.findByRole('checkbox', { name: 'legal' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await screen.findByText(/The changes are saved/)
+    expect(updates[0]?.body).toMatchObject({ allowed_roles: ['engineering'] })
   })
 
   it('says when the document does not exist', async () => {

@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 
 import { useApi } from '@/api/client'
 import { describeError } from '@/api/errors'
+import { canChangeDocument } from '@/features/auth/permissions'
+import { useSessionStore } from '@/features/auth/session'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 
@@ -14,6 +16,7 @@ import EditDocumentForm from './EditDocumentForm.vue'
 const { docId } = defineProps<{ docId: string }>()
 
 const api = useApi()
+const session = useSessionStore()
 const queryClient = useQueryClient()
 const deletedId = ref<string | null>(null)
 
@@ -42,6 +45,12 @@ function onDeleted(): void {
     <BaseAlert v-if="deletedId === docId" tone="success">
       <p>The document is deleted. Searches and answers no longer use it.</p>
       <p><RouterLink :to="{ name: 'documents' }">Back to the documents</RouterLink></p>
+    </BaseAlert>
+    <BaseAlert
+      v-else-if="data && !canChangeDocument(session.roles, data.document.allowed_roles)"
+      tone="warning"
+    >
+      You can read this document, but none of your roles may change it.
     </BaseAlert>
     <template v-else-if="data">
       <EditDocumentForm :stored="data" />

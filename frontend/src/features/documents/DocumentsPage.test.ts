@@ -97,6 +97,50 @@ describe('the list of documents', () => {
     ])
     expect(requests.at(-1)?.path).toBe('/v1/documents?tags=api&page_token=token-2')
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveFocus()
+    })
+  })
+
+  it('refreshes after a deletion before it shows more', async () => {
+    let finishRefresh: (response: Response) => void = () => undefined
+    const refreshed = new Promise<Response>((resolve) => (finishRefresh = resolve))
+    const lists = [page([playbook, handbook], 'token-2'), refreshed]
+    const requests = mockApi('get', '/v1/documents', () => lists.shift() ?? Response.error())
+    mockApi('get', '/v1/documents/eng-1', () => json({ document: playbook, content: 'Text' }))
+    mockApi('delete', '/v1/documents/eng-1', () => new Response(null, { status: 204 }))
+    const { user } = await renderApp('/documents', { roles: ['engineering'] })
+    await user.click(await screen.findByRole('link', { name: /Edit or delete Engineering/ }))
+    await user.click(await screen.findByRole('button', { name: 'Delete document' }))
+    await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
+    await user.click(await screen.findByRole('link', { name: 'Back to the documents' }))
+
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+    finishRefresh(page([handbook], 'token-2'))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Engineering playbook')).not.toBeInTheDocument()
+    })
+    expect(rowNames()).toEqual([expect.stringContaining('Support handbook')])
+    expect(requests.map((request) => request.path)).toEqual(['/v1/documents', '/v1/documents'])
+  })
+
+  it('keeps the rows while a new filter loads', async () => {
+    let finish: (response: Response) => void = () => undefined
+    const filtered = new Promise<Response>((resolve) => (finish = resolve))
+    const lists = [page([playbook], 'token-2'), filtered]
+    mockApi('get', '/v1/documents', () => lists.shift() ?? Response.error())
+    const { router } = await renderApp('/documents', { roles: ['support'] })
+    await screen.findByText('Engineering playbook')
+
+    await router.push('/documents?search=support')
+    expect(await screen.findByText('Loading…')).toBeVisible()
+    expect(screen.getByText('Engineering playbook')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+
+    finish(page([handbook]))
+    expect(await screen.findByText('Support handbook')).toBeVisible()
+    expect(screen.queryByText('Engineering playbook')).not.toBeInTheDocument()
   })
 
   it('keeps the list when the next page fails, and tries that page again', async () => {

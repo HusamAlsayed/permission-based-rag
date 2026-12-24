@@ -1,4 +1,4 @@
-export interface TableColumn<Row, Key extends string = string> {
+export interface TableColumn<Row, Key extends string> {
   /** Also the name of the slot that can render the column's cells. */
   key: Key
   label: string

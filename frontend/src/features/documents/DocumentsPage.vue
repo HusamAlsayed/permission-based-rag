@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/vue-query'
-import { computed, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { z } from 'zod'
 
@@ -97,8 +97,19 @@ const formatDate = (timestamp: string): string => dateFormat.format(new Date(tim
 
 const byWriter = (writer: string) => ({ query: filtersToQuery({ ...filters.value, writer }) })
 
+const status = useTemplateRef('status')
+
+async function showMore(): Promise<void> {
+  // It would cancel a running refresh and keep outdated rows, such as a deleted document.
+  if (isFetching.value) return
+  await fetchNextPage()
+  await nextTick()
+  // The button is gone after the last page, and the keyboard focus with it.
+  if (!hasNextPage.value) status.value?.focus()
+}
+
 function retry(): void {
-  void (isFetchNextPageError.value ? fetchNextPage() : refetch())
+  void (isFetchNextPageError.value ? showMore() : refetch())
 }
 </script>
 
@@ -133,7 +144,7 @@ function retry(): void {
 
   <section class="results" aria-label="Results" :aria-busy="isFetching">
     <div v-if="documents || !error" class="actions">
-      <p role="status" class="summary">
+      <p ref="status" role="status" class="summary" tabindex="-1">
         <template v-if="documents === undefined || isPlaceholderData">Loading…</template>
         <template v-else-if="documents.length > 0">
           {{ hasNextPage ? 'First ' : '' }}{{ documents.length }}
@@ -142,7 +153,9 @@ function retry(): void {
         <template v-else-if="isFiltered">No document matches these filters.</template>
         <template v-else>There are no documents for your roles yet.</template>
       </p>
-      <RouterLink v-if="isFiltered" :to="{ name: 'documents' }">Clear filters</RouterLink>
+      <RouterLink v-if="isFiltered" :to="{ name: 'documents' }" @click="status?.focus()">
+        Clear filters
+      </RouterLink>
     </div>
 
     <DataTable
@@ -183,7 +196,7 @@ function retry(): void {
           :to="{ name: 'document-edit', params: { docId: row.doc_id } }"
           :aria-label="`Edit or delete ${row.title}`"
         >
-          Edit or delete
+          Edit
         </RouterLink>
       </template>
     </DataTable>
@@ -193,7 +206,7 @@ function retry(): void {
       <p><BaseButton variant="secondary" @click="retry">Try again</BaseButton></p>
     </BaseAlert>
     <div v-else-if="hasNextPage && !isPlaceholderData" class="actions">
-      <BaseButton variant="secondary" :busy="isFetchingNextPage" @click="fetchNextPage()">
+      <BaseButton variant="secondary" :busy="isFetching" @click="showMore">
         {{ isFetchingNextPage ? 'Loading…' : 'Show more' }}
       </BaseButton>
     </div>
@@ -215,6 +228,10 @@ function retry(): void {
 
 .summary {
   color: var(--color-ink-soft);
+}
+
+.summary:focus {
+  outline: none;
 }
 
 .title {

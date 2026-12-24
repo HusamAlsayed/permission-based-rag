@@ -8,7 +8,7 @@ import type { TableColumn } from './data-table'
 const { label, columns, rows, rowKey } = defineProps<{
   /** Names the table for screen readers. */
   label: string
-  columns: readonly TableColumn<Row>[]
+  columns: readonly TableColumn<Row, Key>[]
   rows: readonly Row[]
   rowKey: (row: Row) => string
 }>()
@@ -32,7 +32,7 @@ defineSlots<Partial<Record<Key, (props: { row: Row }) => unknown>>>()
             :key="column.key"
             :scope="column.isRowHeader ? 'row' : undefined"
           >
-            <slot :name="column.key as Key" :row="row">{{ column.text?.(row) }}</slot>
+            <slot :name="column.key" :row="row">{{ column.text?.(row) }}</slot>
           </component>
         </tr>
       </tbody>

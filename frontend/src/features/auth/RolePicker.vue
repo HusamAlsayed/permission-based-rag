@@ -11,6 +11,8 @@ const { legend, hint, error } = defineProps<{
 }>()
 const selected = defineModel<string[]>({ required: true })
 const id = useId()
+/** Roles removed from the configuration stay visible, or nobody could take them off a document. */
+const options = [...ROLE_NAMES, ...selected.value.filter((role) => !ROLE_NAMES.includes(role))]
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const id = useId()
     <legend>{{ legend }}</legend>
     <p :id="`${id}-hint`" class="hint">{{ hint }}</p>
     <div class="options">
-      <label v-for="role in ROLE_NAMES" :key="role" :style="{ '--hue': roleHue(role) }">
+      <label v-for="role in options" :key="role" :style="{ '--hue': roleHue(role) }">
         <input
           v-model="selected"
           type="checkbox"
