@@ -127,7 +127,8 @@ describe('the list of documents', () => {
     const { user } = await renderApp('/documents', { roles: ['engineering'] })
     await user.click(await screen.findByRole('link', { name: 'Engineering playbook' }))
     await screen.findByRole('heading', { level: 1, name: 'Engineering playbook' })
-    await user.click(await screen.findByRole('button', { name: 'Delete Engineering playbook' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for Engineering playbook' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
     await user.click(await screen.findByRole('link', { name: 'All documents' }))
 

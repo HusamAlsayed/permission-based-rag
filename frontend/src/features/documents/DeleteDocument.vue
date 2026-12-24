@@ -7,7 +7,7 @@ import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import IconButton from '@/shared/ui/IconButton.vue'
 
-/** A button that deletes the document after asking. */
+/** Deletes the document after asking. The slot can replace the button that starts it. */
 const { docId, title } = defineProps<{ docId: string; title: string }>()
 const emit = defineEmits<{ deleted: [] }>()
 
@@ -42,7 +42,9 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <IconButton icon="delete" variant="danger" :label="`Delete ${title}`" @click="open" />
+  <slot :open="open">
+    <IconButton icon="delete" variant="danger" :label="`Delete ${title}`" @click="open" />
+  </slot>
   <dialog v-if="isOpen" ref="dialog" :aria-labelledby="id" @close="isOpen = false">
     <div class="content">
       <h2 :id="id">Delete “{{ title }}”?</h2>

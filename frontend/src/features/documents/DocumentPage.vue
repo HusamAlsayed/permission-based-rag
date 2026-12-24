@@ -10,7 +10,7 @@ import { useSessionStore } from '@/features/auth/session'
 import { formatDate } from '@/shared/format-date'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-import IconButton from '@/shared/ui/IconButton.vue'
+import KebabMenu from '@/shared/ui/KebabMenu.vue'
 import MarkdownText from '@/shared/ui/MarkdownText.vue'
 
 import DeleteDocument from './DeleteDocument.vue'
@@ -52,14 +52,28 @@ function onDeleted(): void {
   <article v-else-if="data && info">
     <header>
       <h1>{{ info.title }}</h1>
-      <div v-if="canChange" class="buttons">
-        <IconButton
-          icon="edit"
-          :label="`Edit ${info.title}`"
-          :to="{ name: 'document-edit', params: { docId } }"
+      <DeleteDocument
+        v-if="canChange"
+        v-slot="{ open }"
+        :doc-id="docId"
+        :title="info.title"
+        @deleted="onDeleted"
+      >
+        <!-- Delete is the only action that is not a link. -->
+        <KebabMenu
+          :label="`Actions for ${info.title}`"
+          :items="[
+            {
+              key: 'edit',
+              label: 'Edit',
+              icon: 'edit',
+              to: { name: 'document-edit', params: { docId } },
+            },
+            { key: 'delete', label: 'Delete', icon: 'delete', isDanger: true },
+          ]"
+          @select="open"
         />
-        <DeleteDocument :doc-id="docId" :title="info.title" @deleted="onDeleted" />
-      </div>
+      </DeleteDocument>
     </header>
     <dl>
       <div>
@@ -123,15 +137,10 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.buttons,
 .roles {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-.buttons {
-  flex: none;
 }
 
 dl {
