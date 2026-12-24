@@ -5,7 +5,7 @@ export
 PY ?= .venv/bin/python
 BASE ?= main
 
-.PHONY: install run dev auth-db-up auth-db-down auth-db-migrate token jira-story github-pr fmt lint types test check
+.PHONY: install run dev auth-db-up auth-db-down auth-db-migrate token jira-story github-pr openapi openapi-check fmt lint types test check
 
 install:  ## install runtime and dev dependencies
 	$(PY) -m pip install -r requirements-dev.txt
@@ -34,6 +34,12 @@ jira-story: ## make jira-story ISSUE_KEY=PROJ-123
 github-pr: ## make github-pr REPO=owner/repo TITLE=... HEAD=feature BASE=main
 	@$(PY) -m app.cli.work_item github-pr --repo "$(REPO)" --title "$(TITLE)" --head "$(HEAD)" --base "$(BASE)" --body "$(BODY)"
 
+openapi: ## regenerate openapi.json from FastAPI routes and schemas
+	$(PY) -m app.cli.generate_openapi
+
+openapi-check: ## fail if openapi.json is not in sync with current endpoints/schemas
+	$(PY) -m app.cli.generate_openapi --check
+
 fmt:      ## format and auto-fix
 	$(PY) -m ruff format .
 	$(PY) -m ruff check --fix .
@@ -41,6 +47,7 @@ fmt:      ## format and auto-fix
 lint:     ## run formatting/lint checks (no auto-fix)
 	$(PY) -m ruff format --check .
 	$(PY) -m ruff check .
+	$(PY) -m app.cli.generate_openapi --check
 
 types:
 	$(PY) -m mypy
