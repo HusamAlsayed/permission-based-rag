@@ -9,6 +9,7 @@ from qdrant_client import QdrantClient
 
 from app.adapters.in_memory_identity_store import InMemoryIdentityStore
 from app.adapters.jwt_authenticator import JWTAuthenticator
+from app.adapters.pillow_photo_processor import PillowPhotoProcessor
 from app.adapters.qdrant_store import QdrantChunkStore
 from app.api.server import new_api
 from app.config import Config, PermissionsConfig, RoleConfig, load_config
@@ -95,6 +96,7 @@ def client(
         authenticator=authenticator,
         issuer=authenticator,
         identity_store=InMemoryIdentityStore(),
+        photo_processor=PillowPhotoProcessor(),
         store=store,
         embedder=FakeEmbedder(),
         generator=generator,

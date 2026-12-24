@@ -12,6 +12,7 @@ from app.domain.ports import IdentityStore, TokenIssuer
 from app.errors import (
     FieldViolation,
     InvalidArgumentError,
+    NotFoundError,
     PermissionDeniedError,
     UnauthenticatedError,
 )
@@ -112,6 +113,12 @@ class AuthService:
             roles=tuple(sorted(account.roles)),
         )
 
+    def get_profile(self, principal: Principal) -> UserAccount:
+        account = self._store.get_user(principal.user_id)
+        if account is None:
+            raise _no_account()
+        return account
+
     def _validate_invite(self, *, full_name: str, position: RoleName) -> None:
         violations: list[FieldViolation] = []
         if not full_name.strip():
@@ -123,6 +130,11 @@ class AuthService:
             )
         if violations:
             raise InvalidArgumentError(violations)
+
+
+def _no_account() -> NotFoundError:
+    # Tokens from `make token` have none, nor do those from before a new invitation was accepted.
+    return NotFoundError("there is no account for this access token; sign in again")
 
 
 def _hash_password(password: str) -> str:

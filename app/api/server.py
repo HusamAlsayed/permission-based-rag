@@ -2,7 +2,7 @@ from fastapi import APIRouter, FastAPI
 
 from app.api.deps import Services
 from app.api.error_handlers import register_error_handlers
-from app.api.routes import answers, auth, documents, search
+from app.api.routes import answers, auth, documents, profile_photos, search
 from app.api.schemas.errors import ErrorResponse
 
 
@@ -16,6 +16,7 @@ def new_api(services: Services) -> FastAPI:
 
     v1 = APIRouter(prefix="/v1")
     v1.include_router(auth.router)
+    v1.include_router(profile_photos.router)
     v1.include_router(documents.router)
     v1.include_router(search.router)
     v1.include_router(answers.router)

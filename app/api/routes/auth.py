@@ -6,6 +6,7 @@ from app.api.schemas.auth import (
     InviteResponse,
     LoginRequest,
     LoginResponse,
+    ProfileResponse,
     ResetPasswordRequest,
     ResetPasswordResponse,
 )
@@ -49,3 +50,8 @@ def login(body: LoginRequest, services: ServicesDep) -> LoginResponse:
         expires_at=logged_in.expires_at,
         roles=[str(role) for role in logged_in.roles],
     )
+
+
+@router.get("/profile")
+def get_profile(principal: PrincipalDep, services: ServicesDep) -> ProfileResponse:
+    return ProfileResponse.from_domain(services.auth.get_profile(principal))

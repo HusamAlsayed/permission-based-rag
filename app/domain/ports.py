@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from typing import Protocol
 
-from app.domain.access import Principal, Visibility
+from app.domain.access import Principal, UserId, Visibility
 from app.domain.documents import (
     Chunk,
     DocumentFilter,
@@ -72,3 +72,17 @@ class IdentityStore(Protocol):
     def save_user(self, account: UserAccount) -> None: ...
 
     def get_user_by_email(self, email: str) -> UserAccount | None: ...
+
+    def get_user(self, user_id: UserId) -> UserAccount | None: ...
+
+    def get_photo(self, user_id: UserId) -> bytes | None: ...
+
+    def set_photo(self, user_id: UserId, photo: bytes | None) -> bool:
+        """None removes the photo. Returns False for an unknown user."""
+        ...
+
+
+class PhotoProcessor(Protocol):
+    def to_profile_photo(self, image: bytes) -> bytes:
+        """Turn an uploaded file into a small square WebP image without metadata."""
+        ...

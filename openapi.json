@@ -666,6 +666,31 @@
         "minLength": 8,
         "type": "string"
       },
+      "PhotoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A square WebP image as a data URL, or null without a photo.",
+            "examples": [
+              "data:image/webp;base64,UklGRg=="
+            ],
+            "title": "Photo"
+          }
+        },
+        "required": [
+          "photo"
+        ],
+        "title": "PhotoResponse",
+        "type": "object"
+      },
       "Position": {
         "examples": [
           "senior_backend_engineer"
@@ -674,6 +699,45 @@
         "minLength": 1,
         "type": "string"
       },
+      "ProfileResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "examples": [
+              "engineer@example.com"
+            ],
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "examples": [
+              "Alex Johnson"
+            ],
+            "title": "Full Name",
+            "type": "string"
+          },
+          "roles": {
+            "examples": [
+              [
+                "engineering",
+                "support"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "full_name",
+          "roles"
+        ],
+        "title": "ProfileResponse",
+        "type": "object"
+      },
       "QueryText": {
         "examples": [
           "How do we roll out a breaking API change safely?"
@@ -681,6 +745,26 @@
         "maxLength": 4000,
         "minLength": 1,
         "type": "string"
+      },
+      "ReplacePhotoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "image": {
+            "description": "A JPEG, PNG or WebP file of at most 10 MB, encoded as base64.",
+            "examples": [
+              "iVBORw0KGgoAAAANSUhEUg=="
+            ],
+            "maxLength": 13333336,
+            "minLength": 1,
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "ReplacePhotoRequest",
+        "type": "object"
       },
       "ResetPasswordRequest": {
         "additionalProperties": false,
@@ -1107,6 +1191,190 @@
           }
         },
         "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/profile": {
+      "get": {
+        "operationId": "get_profile_v1_auth_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Profile",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/profile/photo": {
+      "delete": {
+        "operationId": "delete_photo_v1_auth_profile_photo_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Photo",
+        "tags": [
+          "auth"
+        ]
+      },
+      "get": {
+        "operationId": "get_photo_v1_auth_profile_photo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Photo",
+        "tags": [
+          "auth"
+        ]
+      },
+      "put": {
+        "description": "Set the caller's own photo. It is cropped to a square around its center.",
+        "operationId": "replace_photo_v1_auth_profile_photo_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacePhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Photo",
         "tags": [
           "auth"
         ]

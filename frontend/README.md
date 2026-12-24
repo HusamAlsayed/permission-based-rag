@@ -1,7 +1,7 @@
 # Frontend
 
 Vue 3 and TypeScript. Ask questions, search passages, and add, replace or delete documents.
-Administrators can also invite people.
+Everyone can add a profile photo, and administrators can also invite people.
 
 ## Run
 

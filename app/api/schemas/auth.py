@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import Field, StringConstraints
 
 from app.api.schemas.base import RequestModel, ResponseModel
+from app.domain.identity import UserAccount
 
 type Email = Annotated[
     str,
@@ -78,3 +79,17 @@ class LoginResponse(ResponseModel):
     token_type: str = Field(examples=["Bearer"])
     expires_at: datetime = Field(examples=["2026-12-25T18:00:00Z"])
     roles: list[str] = Field(examples=[["engineering", "support"]])
+
+
+class ProfileResponse(ResponseModel):
+    email: str = Field(examples=["engineer@example.com"])
+    full_name: str = Field(examples=["Alex Johnson"])
+    roles: list[str] = Field(examples=[["engineering", "support"]])
+
+    @classmethod
+    def from_domain(cls, account: UserAccount) -> ProfileResponse:
+        return cls(
+            email=account.email,
+            full_name=account.full_name,
+            roles=[str(role) for role in sorted(account.roles)],
+        )

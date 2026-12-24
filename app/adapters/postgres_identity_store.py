@@ -103,13 +103,41 @@ class PostgresIdentityStore:
                 (email,),
             )
             row = cursor.fetchone()
-        if row is None:
-            return None
-        email_value, user_id, full_name, roles_json, password_hash = row
-        return UserAccount(
-            user_id=UserId(user_id),
-            email=email_value,
-            full_name=full_name,
-            roles=frozenset(RoleName(role) for role in json.loads(roles_json)),
-            password_hash=password_hash,
-        )
+        return None if row is None else _to_account(row)
+
+    def get_user(self, user_id: UserId) -> UserAccount | None:
+        with self._connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT email, user_id, full_name, roles_json, password_hash
+                FROM auth_users
+                WHERE user_id = %s
+                """,
+                (user_id,),
+            )
+            row = cursor.fetchone()
+        return None if row is None else _to_account(row)
+
+    def get_photo(self, user_id: UserId) -> bytes | None:
+        with self._connection.cursor() as cursor:
+            cursor.execute("SELECT photo FROM auth_users WHERE user_id = %s", (user_id,))
+            row = cursor.fetchone()
+        return None if row is None else row[0]
+
+    def set_photo(self, user_id: UserId, photo: bytes | None) -> bool:
+        with self._connection.cursor() as cursor:
+            cursor.execute("UPDATE auth_users SET photo = %s WHERE user_id = %s", (photo, user_id))
+            is_known = cursor.rowcount == 1
+        self._connection.commit()
+        return is_known
+
+
+def _to_account(row: tuple[str, str, str, str, str]) -> UserAccount:
+    email, user_id, full_name, roles_json, password_hash = row
+    return UserAccount(
+        user_id=UserId(user_id),
+        email=email,
+        full_name=full_name,
+        roles=frozenset(RoleName(role) for role in json.loads(roles_json)),
+        password_hash=password_hash,
+    )

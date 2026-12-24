@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from app.adapters.anthropic_generator import AnthropicAnswerGenerator
 from app.adapters.fastembed_embedder import FastEmbedEmbedder
 from app.adapters.jwt_authenticator import JWTAuthenticator
+from app.adapters.pillow_photo_processor import PillowPhotoProcessor
 from app.adapters.postgres_identity_store import PostgresIdentityStore
 from app.adapters.qdrant_store import QdrantChunkStore, new_qdrant_client
 from app.api.deps import Services
@@ -20,11 +21,13 @@ from app.domain.ports import (
     ChunkStore,
     Embedder,
     IdentityStore,
+    PhotoProcessor,
     TokenIssuer,
 )
 from app.services.answers import AnswerService
 from app.services.auth import AuthService
 from app.services.documents import DocumentService
+from app.services.profile_photos import ProfilePhotoService
 from app.services.search import SearchService
 
 
@@ -55,6 +58,7 @@ def create_app() -> FastAPI:
             user=config.auth_store.user,
             password=secrets.auth_db_password,
         ),
+        photo_processor=PillowPhotoProcessor(),
         store=store,
         embedder=embedder,
         generator=AnthropicAnswerGenerator(
@@ -69,6 +73,7 @@ def new_services(
     authenticator: Authenticator,
     issuer: TokenIssuer,
     identity_store: IdentityStore,
+    photo_processor: PhotoProcessor,
     store: ChunkStore,
     embedder: Embedder,
     generator: AnswerGenerator,
@@ -82,6 +87,7 @@ def new_services(
             issuer=issuer,
             known_roles=frozenset(policy.known_roles()),
         ),
+        profile_photos=ProfilePhotoService(identity_store, photo_processor),
         documents=DocumentService(policy, store, embedder, config.chunking),
         search=search,
         answers=AnswerService(search, generator),

@@ -3,10 +3,18 @@ import { setupServer } from 'msw/node'
 
 import type { ApiErrorStatus, FieldViolation } from '@/api/errors'
 
-/** The fake API. Requests a test did not set up are refused and logged as errors. */
-export const server = setupServer()
+/**
+ * The fake API. Requests a test did not set up are refused and logged as errors, except for
+ * those that every page makes to show who is signed in.
+ */
+export const server = setupServer(
+  http.get('*/v1/auth/profile', () =>
+    HttpResponse.json({ email: 'alex@example.com', full_name: 'Alex Johnson', roles: [] }),
+  ),
+  http.get('*/v1/auth/profile/photo', () => HttpResponse.json({ photo: null })),
+)
 
-type Method = 'post' | 'put' | 'delete'
+type Method = 'get' | 'post' | 'put' | 'delete'
 
 export interface RecordedRequest {
   path: string

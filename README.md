@@ -89,12 +89,17 @@ Authentication endpoints:
 - `POST /v1/auth/invitations` (admin only): invite a user with a position/role.
 - `POST /v1/auth/reset-password`: consume invitation token and set password.
 - `POST /v1/auth/login`: exchange credentials for an access token.
+- `GET /v1/auth/profile`: the caller's email, full name and roles.
+- `GET`, `PUT` and `DELETE /v1/auth/profile/photo`: the caller's profile photo. Upload a JPEG, PNG
+  or WebP file of at most 10 MB as base64; it is stored as a 256 pixel square without metadata.
 
 Auth invitation/user state is persisted in Postgres configured by
 `auth_store` in `config.yaml`. Use `make auth-db-up` and
 `make auth-db-migrate` before running the API locally. You can override
 `auth_store` connection fields with env vars (`AUTH_DB_HOST`, `AUTH_DB_PORT`,
 `AUTH_DB_NAME`, `AUTH_DB_USER`) when needed.
+
+After an update, run `make auth-db-migrate` again before you start the API.
 
 ## Permissions
 

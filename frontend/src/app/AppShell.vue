@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import type { Permission } from '@/features/auth/permissions'
 import RoleBadge from '@/features/auth/RoleBadge.vue'
 import { useSessionStore } from '@/features/auth/session'
+import OwnAvatar from '@/features/profile/OwnAvatar.vue'
 import AppBrand from '@/shared/ui/AppBrand.vue'
 import BaseIcon from '@/shared/ui/BaseIcon.vue'
 import type { IconName } from '@/shared/ui/icons'
@@ -46,8 +47,10 @@ watch(
         </RouterLink>
       </nav>
       <div class="account">
+        <OwnAvatar />
         <p class="email">{{ session.email }}</p>
         <p class="roles"><RoleBadge v-for="role in session.roles" :key="role" :role="role" /></p>
+        <RouterLink :to="{ name: 'profile' }">Edit profile</RouterLink>
         <button type="button" @click="session.end('signed-out')">Sign out</button>
       </div>
     </header>
@@ -141,7 +144,10 @@ nav a[aria-current='page'] svg {
   gap: var(--space-1);
 }
 
+.account a,
 .account button {
+  display: flex;
+  align-items: center;
   justify-self: start;
   min-height: 2.5rem;
   padding: 0;
@@ -149,9 +155,12 @@ nav a[aria-current='page'] svg {
   background: none;
   color: var(--color-on-cover-soft);
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
+.account a:hover,
+.account a[aria-current='page'],
 .account button:hover {
   color: var(--color-on-cover);
   text-decoration: underline;
@@ -215,6 +224,9 @@ main:focus {
   }
 
   .account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     border: 0;

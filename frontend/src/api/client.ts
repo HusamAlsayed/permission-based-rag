@@ -14,6 +14,9 @@ export type Invitation = Schemas['InviteResponse']
 export type InviteRequest = Schemas['InviteRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type LoginResult = Schemas['LoginResponse']
+export type Photo = Schemas['PhotoResponse']
+export type Profile = Schemas['ProfileResponse']
+export type ReplacePhotoRequest = Schemas['ReplacePhotoRequest']
 export type ResetPasswordRequest = Schemas['ResetPasswordRequest']
 export type SearchRequest = Schemas['SearchRequest']
 export type SearchResult = Schemas['SearchResult']
@@ -69,6 +72,19 @@ export function createApi({ baseUrl, getAccessToken, onTokenRejected }: ApiOptio
 
     inviteUser: (body: InviteRequest) =>
       send((headers) => http.POST('/v1/auth/invitations', { body, headers })),
+
+    getProfile: (signal: AbortSignal) =>
+      send((headers) => http.GET('/v1/auth/profile', { headers, signal })),
+
+    getPhoto: (signal: AbortSignal) =>
+      send((headers) => http.GET('/v1/auth/profile/photo', { headers, signal })),
+
+    replacePhoto: (body: ReplacePhotoRequest) =>
+      send((headers) => http.PUT('/v1/auth/profile/photo', { body, headers })),
+
+    deletePhoto: async (): Promise<void> => {
+      await send((headers) => http.DELETE('/v1/auth/profile/photo', { headers }))
+    },
 
     search: (body: SearchRequest, signal: AbortSignal) =>
       send((headers) => http.POST('/v1/search', { body, headers, signal })),
