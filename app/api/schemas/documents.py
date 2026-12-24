@@ -16,9 +16,11 @@ class UpdateDocumentRequest(RequestModel):
     title: Title
     category: Label
     content: Content
-    tags: list[Label] = Field(default=[], max_length=50)
+    tags: list[Label] = Field(default=[], max_length=50, examples=[["api", "rollout"]])
     allowed_roles: list[str] = Field(
-        min_length=1, description="Roles that may use this document. Names come from config.yaml."
+        min_length=1,
+        description="Roles that may use this document. Names come from config.yaml.",
+        examples=[["engineering", "support"]],
     )
 
     def to_domain(self, doc_id: DocumentId) -> Document:
@@ -33,9 +35,13 @@ class UpdateDocumentRequest(RequestModel):
 
 
 class CreateDocumentRequest(UpdateDocumentRequest):
-    doc_id: DocumentIdStr | None = Field(default=None, description="Generated if omitted.")
+    doc_id: DocumentIdStr | None = Field(
+        default=None,
+        description="Generated if omitted.",
+        examples=["eng-rollout-001"],
+    )
 
 
 class DocumentResponse(ResponseModel):
-    doc_id: str
-    chunks_indexed: int
+    doc_id: str = Field(examples=["eng-rollout-001"])
+    chunks_indexed: int = Field(examples=[7])

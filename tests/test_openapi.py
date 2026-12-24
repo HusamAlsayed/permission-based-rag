@@ -19,6 +19,39 @@ def test_render_openapi_json_includes_email_examples() -> None:
     assert email_schema["examples"] == ["engineer@example.com"]
 
 
+def _property_is_documented(property_schema: object) -> bool:
+    if not isinstance(property_schema, dict):
+        return False
+    if "example" in property_schema or "examples" in property_schema:
+        return True
+    if "$ref" in property_schema:
+        return True
+    for key in ("anyOf", "allOf", "oneOf"):
+        variants = property_schema.get(key)
+        if (
+            isinstance(variants, list)
+            and variants
+            and all(_property_is_documented(variant) for variant in variants)
+        ):
+            return True
+    return False
+
+
+def test_render_openapi_json_documents_all_model_properties_with_examples_or_refs() -> None:
+    schema = json.loads(render_openapi_json())
+    components = schema["components"]["schemas"]
+    missing: list[str] = []
+    for schema_name, model_schema in components.items():
+        properties = model_schema.get("properties")
+        if not isinstance(properties, dict):
+            continue
+        for field_name, field_schema in properties.items():
+            if not _property_is_documented(field_schema):
+                missing.append(f"{schema_name}.{field_name}")
+
+    assert missing == []
+
+
 def test_check_openapi_fails_when_file_is_outdated(tmp_path: Path) -> None:
     output = tmp_path / "openapi.json"
     output.write_text('{"stale":true}\n', encoding="utf-8")

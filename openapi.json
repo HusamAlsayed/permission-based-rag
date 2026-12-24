@@ -12,11 +12,17 @@
               {
                 "type": "null"
               }
+            ],
+            "examples": [
+              "engineering"
             ]
           },
           "question": {
             "$ref": "#/components/schemas/QueryText",
-            "description": "A question, or a description of content to write."
+            "description": "A question, or a description of content to write.",
+            "examples": [
+              "Draft a rollout checklist for a breaking API change."
+            ]
           }
         },
         "required": [
@@ -29,10 +35,23 @@
         "additionalProperties": false,
         "properties": {
           "answer": {
+            "examples": [
+              "Start with an RFC, then announce deprecation in release notes."
+            ],
             "title": "Answer",
             "type": "string"
           },
           "citations": {
+            "examples": [
+              [
+                {
+                  "chunk_index": 2,
+                  "cited_text": "Announce deprecations one release before removal.",
+                  "doc_id": "eng-rollout-001",
+                  "title": "Engineering playbook"
+                }
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/CitationBody"
             },
@@ -41,6 +60,9 @@
           },
           "truncated": {
             "description": "True if the answer was cut off at llm.max_tokens.",
+            "examples": [
+              false
+            ],
             "title": "Truncated",
             "type": "boolean"
           }
@@ -57,18 +79,30 @@
         "additionalProperties": false,
         "properties": {
           "chunk_index": {
+            "examples": [
+              2
+            ],
             "title": "Chunk Index",
             "type": "integer"
           },
           "cited_text": {
+            "examples": [
+              "Announce deprecations one release before removal."
+            ],
             "title": "Cited Text",
             "type": "string"
           },
           "doc_id": {
+            "examples": [
+              "eng-rollout-001"
+            ],
             "title": "Doc Id",
             "type": "string"
           },
           "title": {
+            "examples": [
+              "Engineering playbook"
+            ],
             "title": "Title",
             "type": "string"
           }
@@ -83,6 +117,9 @@
         "type": "object"
       },
       "Content": {
+        "examples": [
+          "Use peer reviews and CI checks before merging any change."
+        ],
         "maxLength": 500000,
         "minLength": 1,
         "type": "string"
@@ -92,6 +129,12 @@
         "properties": {
           "allowed_roles": {
             "description": "Roles that may use this document. Names come from config.yaml.",
+            "examples": [
+              [
+                "engineering",
+                "support"
+              ]
+            ],
             "items": {
               "type": "string"
             },
@@ -114,10 +157,19 @@
                 "type": "null"
               }
             ],
-            "description": "Generated if omitted."
+            "description": "Generated if omitted.",
+            "examples": [
+              "eng-rollout-001"
+            ]
           },
           "tags": {
             "default": [],
+            "examples": [
+              [
+                "api",
+                "rollout"
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/Label"
             },
@@ -139,6 +191,9 @@
         "type": "object"
       },
       "DocumentIdStr": {
+        "examples": [
+          "eng-rollout-001"
+        ],
         "pattern": "^[A-Za-z0-9._-]{1,128}$",
         "type": "string"
       },
@@ -146,10 +201,16 @@
         "additionalProperties": false,
         "properties": {
           "chunks_indexed": {
+            "examples": [
+              7
+            ],
             "title": "Chunks Indexed",
             "type": "integer"
           },
           "doc_id": {
+            "examples": [
+              "eng-rollout-001"
+            ],
             "title": "Doc Id",
             "type": "string"
           }
@@ -174,10 +235,21 @@
         "additionalProperties": false,
         "properties": {
           "code": {
+            "examples": [
+              400
+            ],
             "title": "Code",
             "type": "integer"
           },
           "field_violations": {
+            "examples": [
+              [
+                {
+                  "description": "Input should be a valid string",
+                  "field": "tags[1]"
+                }
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/FieldViolationBody"
             },
@@ -185,11 +257,17 @@
             "type": "array"
           },
           "message": {
+            "examples": [
+              "request validation failed"
+            ],
             "title": "Message",
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/ErrorCode"
+            "$ref": "#/components/schemas/ErrorCode",
+            "examples": [
+              "INVALID_ARGUMENT"
+            ]
           }
         },
         "required": [
@@ -220,7 +298,20 @@
         "description": "The body of every non-2xx response.",
         "properties": {
           "error": {
-            "$ref": "#/components/schemas/ErrorBody"
+            "$ref": "#/components/schemas/ErrorBody",
+            "examples": [
+              {
+                "code": 400,
+                "field_violations": [
+                  {
+                    "description": "Input should be a valid string",
+                    "field": "tags[1]"
+                  }
+                ],
+                "message": "request validation failed",
+                "status": "INVALID_ARGUMENT"
+              }
+            ]
           }
         },
         "required": [
@@ -233,10 +324,16 @@
         "additionalProperties": false,
         "properties": {
           "description": {
+            "examples": [
+              "Input should be a valid string"
+            ],
             "title": "Description",
             "type": "string"
           },
           "field": {
+            "examples": [
+              "tags[1]"
+            ],
             "title": "Field",
             "type": "string"
           }
@@ -249,6 +346,9 @@
         "type": "object"
       },
       "FullName": {
+        "examples": [
+          "Alex Johnson"
+        ],
         "maxLength": 200,
         "minLength": 1,
         "type": "string"
@@ -278,20 +378,32 @@
         "additionalProperties": false,
         "properties": {
           "email": {
+            "examples": [
+              "engineer@example.com"
+            ],
             "title": "Email",
             "type": "string"
           },
           "expires_at": {
+            "examples": [
+              "2026-12-31T12:00:00Z"
+            ],
             "format": "date-time",
             "title": "Expires At",
             "type": "string"
           },
           "invitation_token": {
             "description": "Temporary token used to set/reset password.",
+            "examples": [
+              "inv_01HZXWQ36NSGH7SSEMD3QY6P4D"
+            ],
             "title": "Invitation Token",
             "type": "string"
           },
           "position": {
+            "examples": [
+              "senior_backend_engineer"
+            ],
             "title": "Position",
             "type": "string"
           }
@@ -306,6 +418,9 @@
         "type": "object"
       },
       "Label": {
+        "examples": [
+          "engineering"
+        ],
         "maxLength": 64,
         "minLength": 1,
         "type": "string"
@@ -331,15 +446,27 @@
         "additionalProperties": false,
         "properties": {
           "access_token": {
+            "examples": [
+              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInJvbGVzIjpbImVuZ2luZWVyaW5nIl19.signature"
+            ],
             "title": "Access Token",
             "type": "string"
           },
           "expires_at": {
+            "examples": [
+              "2026-12-25T18:00:00Z"
+            ],
             "format": "date-time",
             "title": "Expires At",
             "type": "string"
           },
           "roles": {
+            "examples": [
+              [
+                "engineering",
+                "support"
+              ]
+            ],
             "items": {
               "type": "string"
             },
@@ -347,6 +474,9 @@
             "type": "array"
           },
           "token_type": {
+            "examples": [
+              "Bearer"
+            ],
             "title": "Token Type",
             "type": "string"
           }
@@ -361,16 +491,25 @@
         "type": "object"
       },
       "Password": {
+        "examples": [
+          "Str0ngPass!234"
+        ],
         "maxLength": 128,
         "minLength": 8,
         "type": "string"
       },
       "Position": {
+        "examples": [
+          "senior_backend_engineer"
+        ],
         "maxLength": 64,
         "minLength": 1,
         "type": "string"
       },
       "QueryText": {
+        "examples": [
+          "How do we roll out a breaking API change safely?"
+        ],
         "maxLength": 4000,
         "minLength": 1,
         "type": "string"
@@ -379,6 +518,9 @@
         "additionalProperties": false,
         "properties": {
           "invitation_token": {
+            "examples": [
+              "inv_01HZXWQ36NSGH7SSEMD3QY6P4D"
+            ],
             "maxLength": 512,
             "minLength": 16,
             "title": "Invitation Token",
@@ -399,6 +541,9 @@
         "additionalProperties": false,
         "properties": {
           "status": {
+            "examples": [
+              "password_reset"
+            ],
             "title": "Status",
             "type": "string"
           }
@@ -420,6 +565,9 @@
               {
                 "type": "null"
               }
+            ],
+            "examples": [
+              "engineering"
             ]
           },
           "limit": {
@@ -431,6 +579,9 @@
               {
                 "type": "null"
               }
+            ],
+            "examples": [
+              10
             ],
             "title": "Limit"
           },
@@ -448,6 +599,22 @@
         "additionalProperties": false,
         "properties": {
           "results": {
+            "examples": [
+              [
+                {
+                  "category": "engineering",
+                  "chunk_index": 2,
+                  "doc_id": "eng-rollout-001",
+                  "score": 0.9234,
+                  "tags": [
+                    "api",
+                    "rollout"
+                  ],
+                  "text": "Announce deprecations one release before removal.",
+                  "title": "Engineering playbook"
+                }
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/SearchResult"
             },
@@ -465,22 +632,40 @@
         "additionalProperties": false,
         "properties": {
           "category": {
+            "examples": [
+              "engineering"
+            ],
             "title": "Category",
             "type": "string"
           },
           "chunk_index": {
+            "examples": [
+              2
+            ],
             "title": "Chunk Index",
             "type": "integer"
           },
           "doc_id": {
+            "examples": [
+              "eng-rollout-001"
+            ],
             "title": "Doc Id",
             "type": "string"
           },
           "score": {
+            "examples": [
+              0.9234
+            ],
             "title": "Score",
             "type": "number"
           },
           "tags": {
+            "examples": [
+              [
+                "api",
+                "rollout"
+              ]
+            ],
             "items": {
               "type": "string"
             },
@@ -488,10 +673,16 @@
             "type": "array"
           },
           "text": {
+            "examples": [
+              "Announce deprecations one release before removal."
+            ],
             "title": "Text",
             "type": "string"
           },
           "title": {
+            "examples": [
+              "Engineering playbook"
+            ],
             "title": "Title",
             "type": "string"
           }
@@ -509,6 +700,9 @@
         "type": "object"
       },
       "Title": {
+        "examples": [
+          "Engineering playbook"
+        ],
         "maxLength": 300,
         "minLength": 1,
         "type": "string"
@@ -518,6 +712,12 @@
         "properties": {
           "allowed_roles": {
             "description": "Roles that may use this document. Names come from config.yaml.",
+            "examples": [
+              [
+                "engineering",
+                "support"
+              ]
+            ],
             "items": {
               "type": "string"
             },
@@ -533,6 +733,12 @@
           },
           "tags": {
             "default": [],
+            "examples": [
+              [
+                "api",
+                "rollout"
+              ]
+            ],
             "items": {
               "$ref": "#/components/schemas/Label"
             },
@@ -846,6 +1052,9 @@
             "name": "doc_id",
             "required": true,
             "schema": {
+              "examples": [
+                "eng-rollout-001"
+              ],
               "pattern": "^[A-Za-z0-9._-]{1,128}$",
               "title": "Doc Id",
               "type": "string"
@@ -895,6 +1104,9 @@
             "name": "doc_id",
             "required": true,
             "schema": {
+              "examples": [
+                "eng-rollout-001"
+              ],
               "pattern": "^[A-Za-z0-9._-]{1,128}$",
               "title": "Doc Id",
               "type": "string"
