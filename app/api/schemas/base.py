@@ -42,6 +42,11 @@ type QueryText = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1, max_length=4_000),
     Field(examples=["How do we roll out a breaking API change safely?"]),
 ]
+type TitleSearch = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=300),
+    Field(examples=["playbook"]),
+]
 type DocumentIdStr = Annotated[
     str,
     StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,128}$"),

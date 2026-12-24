@@ -12,6 +12,7 @@ from app.api.schemas.base import (
     RequestModel,
     ResponseModel,
     Title,
+    TitleSearch,
 )
 from app.domain.access import RoleName, UserId
 from app.domain.documents import (
@@ -85,10 +86,8 @@ class ListDocumentsQuery(QueryModel):
         description="Repeat for several tags; a document must have all of them.",
         examples=[["api", "rollout"]],
     )
-    search: str | None = Field(
+    search: TitleSearch | None = Field(
         default=None,
-        min_length=1,
-        max_length=300,
         description="Text the title contains, ignoring case. Use /v1/search to search content.",
         examples=["playbook"],
     )

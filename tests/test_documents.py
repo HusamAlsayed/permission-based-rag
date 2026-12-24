@@ -69,7 +69,7 @@ def test_list_filters(client: TestClient, authenticator: JWTAuthenticator) -> No
     assert listed(client, alice, {"writer": "alice"}) == ["a"]
     assert listed(client, alice, {"tags": "API"}) == ["a", "b"]
     assert listed(client, alice, {"tags": ["api", "rollout"]}) == ["a"]
-    assert listed(client, alice, {"search": "PLAY"}) == ["a"]
+    assert listed(client, alice, {"search": " PLAY "}) == ["a"]
     assert listed(client, alice, {"search": "board", "writer": "alice"}) == []
 
 
@@ -127,6 +127,7 @@ def test_title_search_continues_past_one_batch(
         ({"limit": 101}, "limit"),
         ({"page_token": "junk"}, "page_token"),
         ({"tags": ["ok", " "]}, "tags[1]"),
+        ({"search": " "}, "search"),
         ({"author": "alice"}, "author"),
     ],
 )
@@ -215,3 +216,52 @@ def test_documents_indexed_before_writers_were_recorded_are_still_readable() -> 
     assert stored is not None
     assert (stored.info.writer, stored.content) == (None, None)
     assert page.documents == (stored.info,)
+
+
+def test_updating_an_older_document_stores_its_text(
+    client: TestClient, login: Login, qdrant: QdrantClient
+) -> None:
+    put(client, login("team-0"), "a", content="old")
+    qdrant.delete_payload("documents", keys=["writer", "content"], points=models.Filter())
+
+    put(client, login("team-0"), "a", content="new")
+
+    body = client.get("/v1/documents/a", headers=login("team-0")).json()
+    assert (body["document"]["writer"], body["content"]) == (None, "new")
+    assert client.delete("/v1/documents/a", headers=login("team-0")).status_code == 204
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_a_document_without_its_first_chunk_can_be_repaired_or_deleted(
+    client: TestClient, login: Login, qdrant: QdrantClient, method: str
+) -> None:
+    headers = login("team-0")
+    put(client, headers, "a", content="long " * 500)
+    first = models.FieldCondition(key="chunk_index", match=models.MatchValue(value=0))
+    qdrant.delete("documents", points_selector=models.Filter(must=[first]))
+    assert client.get("/v1/documents/a", headers=headers).status_code == 404
+
+    body = {"title": "a", "category": "c", "content": "new", "allowed_roles": ["team-0"]}
+    response = client.request(
+        method, "/v1/documents/a", json=body if method == "PUT" else None, headers=headers
+    )
+
+    assert response.is_success
+    assert qdrant.count("documents").count == (1 if method == "PUT" else 0)
+
+
+def test_indexes_are_added_to_an_existing_collection(
+    qdrant: QdrantClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    QdrantChunkStore(qdrant, "documents", DIMENSION, create_indexes=False)
+    created: set[str] = set()
+
+    def record(
+        collection: str, field: str, schema: models.PayloadSchemaType, *, wait: bool
+    ) -> None:
+        created.add(field)
+
+    monkeypatch.setattr(qdrant, "create_payload_index", record)
+    QdrantChunkStore(qdrant, "documents", DIMENSION, create_indexes=True)
+
+    assert {"writer", "tags", "chunk_index", "updated_at"} <= created

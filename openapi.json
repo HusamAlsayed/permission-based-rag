@@ -875,6 +875,14 @@
         "minLength": 1,
         "type": "string"
       },
+      "TitleSearch": {
+        "examples": [
+          "playbook"
+        ],
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+      },
       "UpdateDocumentRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1257,9 +1265,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 300,
-                  "minLength": 1,
-                  "type": "string"
+                  "$ref": "#/components/schemas/TitleSearch"
                 },
                 {
                   "type": "null"

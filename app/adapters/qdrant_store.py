@@ -186,15 +186,18 @@ class QdrantChunkStore:
             )
         # Also for an existing collection, which may predate an index. Repeating is harmless.
         if create_indexes:
-            keyword = models.PayloadSchemaType.KEYWORD
-            for name in ("allowed_roles", "doc_id", "category", "writer", "tags"):
-                self._client.create_payload_index(self._collection, name, keyword)
-            self._client.create_payload_index(
-                self._collection, "chunk_index", models.PayloadSchemaType.INTEGER
-            )
-            self._client.create_payload_index(
-                self._collection, "updated_at", models.PayloadSchemaType.DATETIME
-            )
+            schemas = {
+                "allowed_roles": models.PayloadSchemaType.KEYWORD,
+                "doc_id": models.PayloadSchemaType.KEYWORD,
+                "category": models.PayloadSchemaType.KEYWORD,
+                "writer": models.PayloadSchemaType.KEYWORD,
+                "tags": models.PayloadSchemaType.KEYWORD,
+                "chunk_index": models.PayloadSchemaType.INTEGER,
+                "updated_at": models.PayloadSchemaType.DATETIME,
+            }
+            for name, schema in schemas.items():
+                # Not waiting: building one on a large collection can outlast the client timeout.
+                self._client.create_payload_index(self._collection, name, schema, wait=False)
 
 
 def _match(key: str, value: str) -> models.Condition:

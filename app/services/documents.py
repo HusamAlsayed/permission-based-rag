@@ -63,21 +63,22 @@ class DocumentService:
 
     def update(self, principal: Principal, document: Document) -> int:
         """Replace a document, permissions included, and return its number of chunks."""
-        current = self._require_writable(principal, document.doc_id)
+        visibility = self._require_writable(principal, document.doc_id)
         self._validate_roles(document)
-        return self._index(document, writer=current.info.writer)
+        current = self._store.get_document(document.doc_id, visibility)
+        return self._index(document, writer=current.info.writer if current is not None else None)
 
     def delete(self, principal: Principal, doc_id: DocumentId) -> None:
         self._require_writable(principal, doc_id)
         self._store.delete_document(doc_id)
 
-    def _require_writable(self, principal: Principal, doc_id: DocumentId) -> StoredDocument:
+    def _require_writable(self, principal: Principal, doc_id: DocumentId) -> Visibility:
         visibility = self._policy.authorize(principal, Action.WRITE_DOCUMENTS)
-        document = self._store.get_document(doc_id, visibility)
-        if document is None:
+        # Any chunk will do, so a document that lost its first one can still be repaired.
+        if not self._store.document_exists(doc_id, visibility):
             # Same answer for "missing" and "not yours", so ids cannot be probed.
             raise NotFoundError(f"document {doc_id!r} does not exist or is not yours to change")
-        return document
+        return visibility
 
     def _validate_roles(self, document: Document) -> None:
         unknown = sorted(r for r in document.allowed_roles if not self._policy.is_known(r))
