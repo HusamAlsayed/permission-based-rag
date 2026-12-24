@@ -6,6 +6,16 @@ server:
   port: 8000
   log_level: info
 
+telemetry:
+  # Traces and logs, read in Grafana: make monitoring-up. Both are kept for 10 days,
+  # set in monitoring/tempo.yaml and monitoring/loki.yaml.
+  enabled: true
+  service_name: best-practices-rag
+  traces_url: http://127.0.0.1:4318/v1/traces
+  logs_url: http://127.0.0.1:3100/otlp/v1/logs
+  # Above this, per server process, further traces are dropped. Logs are always complete.
+  max_traces_per_second: 50
+
 auth:
   # Must match the "iss" and "aud" claims of incoming JWTs.
   issuer: best-practices-rag

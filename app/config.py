@@ -98,8 +98,17 @@ class PermissionsConfig(ConfigSection):
     roles: dict[RoleKey, RoleConfig] = Field(min_length=1)
 
 
+class TelemetryConfig(ConfigSection):
+    enabled: bool
+    service_name: NonEmptyStr
+    traces_url: NonEmptyStr
+    logs_url: NonEmptyStr
+    max_traces_per_second: int = Field(ge=1)
+
+
 class Config(ConfigSection):
     server: ServerConfig
+    telemetry: TelemetryConfig
     auth: AuthConfig
     auth_store: AuthStoreConfig
     llm: LLMConfig
@@ -145,6 +154,12 @@ def load_config(path: Path | None = None) -> Config:
                 auth_store["database"] = database
             if user := os.environ.get("AUTH_DB_USER"):
                 auth_store["user"] = user
+        telemetry = raw.get("telemetry")
+        if isinstance(telemetry, dict):
+            if traces_url := os.environ.get("TELEMETRY_TRACES_URL"):
+                telemetry["traces_url"] = traces_url
+            if logs_url := os.environ.get("TELEMETRY_LOGS_URL"):
+                telemetry["logs_url"] = logs_url
     # Strict validation accepts enums and sets only from JSON input, hence the round trip.
     return Config.model_validate_json(json.dumps(raw))
 

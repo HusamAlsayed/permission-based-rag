@@ -54,6 +54,16 @@ def test_load_config_allows_auth_store_env_overrides(monkeypatch: pytest.MonkeyP
     assert config.auth_store.user == "rag_auth_dev"
 
 
+def test_load_config_allows_telemetry_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TELEMETRY_TRACES_URL", "http://tempo:4318/v1/traces")
+    monkeypatch.setenv("TELEMETRY_LOGS_URL", "http://loki:3100/otlp/v1/logs")
+
+    telemetry = load_config(CONFIG_PATH).telemetry
+
+    assert telemetry.traces_url == "http://tempo:4318/v1/traces"
+    assert telemetry.logs_url == "http://loki:3100/otlp/v1/logs"
+
+
 def test_load_config_rejects_non_integer_auth_db_port(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AUTH_DB_PORT", "invalid")
 

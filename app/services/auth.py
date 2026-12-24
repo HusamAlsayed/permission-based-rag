@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -15,6 +16,8 @@ from app.errors import (
     PermissionDeniedError,
     UnauthenticatedError,
 )
+
+logger = logging.getLogger(__name__)
 
 INVITATION_TTL = timedelta(days=7)
 ACCESS_TOKEN_TTL = timedelta(hours=12)
@@ -100,6 +103,7 @@ class AuthService:
         account = self._store.get_user_by_email(email)
         if account is None or not _verify_password(password, account.password_hash):
             raise UnauthenticatedError("invalid email or password")
+        logger.info("login user=%s", account.user_id)
         expires_at = datetime.now(UTC) + ACCESS_TOKEN_TTL
         token = self._issuer.issue(
             Principal(user_id=account.user_id, roles=account.roles),
