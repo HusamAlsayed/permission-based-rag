@@ -30,6 +30,9 @@ To pass Jira/GitHub tokens into the container, copy
 and set `JIRA_BASE_URL`, `JIRA_TOKEN`, and `GITHUB_TOKEN` (plus optional
 `JIRA_EMAIL` and `GITHUB_REPOSITORY`).
 
+For Postgres connectivity from the devcontainer, set
+`AUTH_DB_HOST=host.docker.internal` in `.devcontainer/devcontainer.env`.
+
 Use the integration CLI directly if needed:
 
 ```bash
@@ -68,7 +71,9 @@ Authentication endpoints:
 
 Auth invitation/user state is persisted in Postgres configured by
 `auth_store` in `config.yaml`. Use `make auth-db-up` and
-`make auth-db-migrate` before running the API locally.
+`make auth-db-migrate` before running the API locally. You can override
+`auth_store` connection fields with env vars (`AUTH_DB_HOST`, `AUTH_DB_PORT`,
+`AUTH_DB_NAME`, `AUTH_DB_USER`) when needed.
 
 ## Permissions
 

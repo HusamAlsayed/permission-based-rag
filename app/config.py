@@ -131,6 +131,20 @@ class IntegrationSecrets:
 def load_config(path: Path | None = None) -> Config:
     resolved = path or Path(os.environ.get(CONFIG_PATH_ENV, DEFAULT_CONFIG_PATH))
     raw: object = yaml.safe_load(resolved.read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        auth_store = raw.get("auth_store")
+        if isinstance(auth_store, dict):
+            if host := os.environ.get("AUTH_DB_HOST"):
+                auth_store["host"] = host
+            if port := os.environ.get("AUTH_DB_PORT"):
+                try:
+                    auth_store["port"] = int(port)
+                except ValueError as exc:
+                    raise RuntimeError("AUTH_DB_PORT must be an integer") from exc
+            if database := os.environ.get("AUTH_DB_NAME"):
+                auth_store["database"] = database
+            if user := os.environ.get("AUTH_DB_USER"):
+                auth_store["user"] = user
     # Strict validation accepts enums and sets only from JSON input, hence the round trip.
     return Config.model_validate_json(json.dumps(raw))
 
