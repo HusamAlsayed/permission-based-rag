@@ -7,6 +7,7 @@ another step in a trace, wrap it: `with span("step"):`, or `@span("step")` on a 
 import logging
 import time
 from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from threading import Lock
 from urllib.parse import quote
@@ -39,13 +40,20 @@ from app.config import TelemetryConfig
 MAX_SPAN_ATTRIBUTE_LENGTH = 1024
 MAX_LOG_ATTRIBUTE_LENGTH = 16_384
 
+# Retries included. When a backend is down, stopping the server waits this long.
+EXPORT_TIMEOUT_SECONDS = 3
+
 _tracer = trace.get_tracer("app")
 _access_logger = logging.getLogger("app.access")
 
 
 @contextmanager
 def span(name: str, **attributes: AttributeValue) -> Iterator[Span]:
-    """Trace one step of a request. Never put document text or credentials in attributes."""
+    """Trace one step of a request. Never put document text or credentials in attributes.
+
+    As a decorator it is for plain functions only: on an async or generator function it
+    would end before the body runs. Use `with` inside those.
+    """
     with _tracer.start_as_current_span(
         name,
         attributes=attributes,
@@ -75,6 +83,10 @@ class CallerMiddleware:
                 current.set_attribute("client.address", client[0])
             if user_agent := Headers(scope=scope).get("user-agent"):
                 current.set_attribute("user_agent.original", user_agent)
+            # No endpoint reads the query string, so whatever is in it was sent by mistake,
+            # possibly a password or a question. FastAPI has already put it on the span.
+            if scope.get("query_string"):
+                current.set_attribute("url.query", "REDACTED")
         await self._app(scope, receive, send)
 
 
@@ -152,7 +164,9 @@ def setup_telemetry(config: TelemetryConfig) -> Callable[[], None]:
 
     tracer_provider = new_tracer_provider(config)
     tracer_provider.add_span_processor(
-        BatchSpanProcessor(OTLPSpanExporter(endpoint=config.traces_url))
+        BatchSpanProcessor(
+            OTLPSpanExporter(endpoint=config.traces_url, timeout=EXPORT_TIMEOUT_SECONDS)
+        )
     )
     trace.set_tracer_provider(tracer_provider)
 
@@ -161,17 +175,23 @@ def setup_telemetry(config: TelemetryConfig) -> Callable[[], None]:
         log_record_limits=LogRecordLimits(max_attribute_length=MAX_LOG_ATTRIBUTE_LENGTH),
     )
     logger_provider.add_log_record_processor(
-        BatchLogRecordProcessor(OTLPLogExporter(endpoint=config.logs_url))
+        BatchLogRecordProcessor(
+            OTLPLogExporter(endpoint=config.logs_url, timeout=EXPORT_TIMEOUT_SECONDS)
+        )
     )
     # Libraries log request bodies at DEBUG, and those contain document text.
     handler = LoggingHandler(level=logging.INFO, logger_provider=logger_provider)
     # Exporting the exporter's own failures would only produce more of them.
     handler.addFilter(lambda record: not record.name.startswith("opentelemetry"))
     logging.getLogger().addHandler(handler)
+    # The dashboard is built on the access log, so server.log_level does not silence it.
+    _access_logger.setLevel(logging.INFO)
 
     def shutdown() -> None:
-        tracer_provider.shutdown()
-        logger_provider.shutdown()
+        # In parallel, so that two backends that are down cost one timeout and not two.
+        with ThreadPoolExecutor() as pool:
+            pool.submit(tracer_provider.shutdown)
+            pool.submit(logger_provider.shutdown)
 
     return shutdown
 

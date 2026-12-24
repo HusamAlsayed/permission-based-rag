@@ -124,10 +124,12 @@ Open a request to see its trace.
 - Traces and logs are kept for 10 days: `monitoring/tempo.yaml` and `monitoring/loki.yaml`.
 - Above `telemetry.max_traces_per_second` in `config.yaml`, further traces are dropped. The log
   still has every request.
+- After adding an endpoint, add its route to the `endpoint` variable in
+  `monitoring/grafana/dashboards/endpoints.json`; a test checks this.
 - To add a step to the traces, use `span` from `app/telemetry.py`:
 
   ```python
-  with span("rerank", candidates=len(hits)):  # or @span("rerank") on a function
+  with span("rerank", candidates=len(hits)):  # or @span("rerank") on a non-async function
       ...
   ```
 
@@ -135,7 +137,8 @@ Open a request to see its trace.
 - Behind a proxy, set `FORWARDED_ALLOW_IPS` to the proxy's address. Otherwise the client IP is
   the proxy's.
 - In the dev container, set `TELEMETRY_TRACES_URL` and `TELEMETRY_LOGS_URL` as in
-  `.devcontainer/devcontainer.env.example`.
+  `.devcontainer/devcontainer.env.example`. With Docker Engine on Linux, also publish the Tempo
+  and Loki ports on the Docker bridge address: `host.docker.internal` cannot reach `127.0.0.1`.
 - To run without monitoring, set `telemetry.enabled` to `false`.
 
 ## Errors

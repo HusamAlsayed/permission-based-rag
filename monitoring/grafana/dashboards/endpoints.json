@@ -16,18 +16,9 @@
       {
         "name": "endpoint",
         "label": "Endpoint",
-        "type": "query",
-        "datasource": {
-          "type": "tempo",
-          "uid": "tempo"
-        },
-        "query": {
-          "refId": "endpoint",
-          "type": 1,
-          "label": "span.http.route"
-        },
-        "refresh": 2,
-        "sort": 1,
+        "description": "The routes in openapi.json; tests/test_telemetry.py keeps them the same.",
+        "type": "custom",
+        "query": "/v1/answers,/v1/auth/invitations,/v1/auth/login,/v1/auth/reset-password,/v1/documents,/v1/documents/{doc_id},/v1/search",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
