@@ -11,6 +11,12 @@ class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
+class QueryModel(BaseModel):
+    """Query parameters: unknown names are rejected. Values arrive as text, so they are parsed."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
 class ResponseModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -35,6 +41,11 @@ type QueryText = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=4_000),
     Field(examples=["How do we roll out a breaking API change safely?"]),
+]
+type TitleSearch = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=300),
+    Field(examples=["playbook"]),
 ]
 type DocumentIdStr = Annotated[
     str,

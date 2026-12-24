@@ -78,10 +78,18 @@ def generator() -> RecordingGenerator:
 
 
 @pytest.fixture
+def qdrant() -> QdrantClient:
+    return QdrantClient(":memory:")
+
+
+@pytest.fixture
 def client(
-    config: Config, authenticator: JWTAuthenticator, generator: RecordingGenerator
+    config: Config,
+    authenticator: JWTAuthenticator,
+    generator: RecordingGenerator,
+    qdrant: QdrantClient,
 ) -> TestClient:
-    store = QdrantChunkStore(QdrantClient(":memory:"), "documents", DIMENSION, create_indexes=False)
+    store = QdrantChunkStore(qdrant, "documents", DIMENSION, create_indexes=False)
     services = new_services(
         config=config,
         authenticator=authenticator,
