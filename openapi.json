@@ -162,6 +162,9 @@
         "type": "object"
       },
       "Email": {
+        "examples": [
+          "engineer@example.com"
+        ],
         "maxLength": 320,
         "minLength": 3,
         "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",

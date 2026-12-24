@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,12 @@ def test_render_openapi_json_contains_versioned_routes() -> None:
     assert '"/v1/search"' in schema
     assert '"/v1/auth/login"' in schema
     assert '"openapi"' in schema
+
+
+def test_render_openapi_json_includes_email_examples() -> None:
+    schema = json.loads(render_openapi_json())
+    email_schema = schema["components"]["schemas"]["Email"]
+    assert email_schema["examples"] == ["engineer@example.com"]
 
 
 def test_check_openapi_fails_when_file_is_outdated(tmp_path: Path) -> None:

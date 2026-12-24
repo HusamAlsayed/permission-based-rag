@@ -14,6 +14,7 @@ type Email = Annotated[
         max_length=320,
         pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
     ),
+    Field(examples=["engineer@example.com"]),
 ]
 type FullName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
