@@ -22,7 +22,9 @@ class PostgresIdentityStore:
             dbname=database,
             user=user,
             password=password,
-            autocommit=False,
+            # Every method is one statement. In a transaction, a read would keep its lock and a
+            # failed statement would break all later ones, as they share this connection.
+            autocommit=True,
         )
 
     def save_invitation(self, invitation: Invitation) -> None:
@@ -127,9 +129,7 @@ class PostgresIdentityStore:
     def set_photo(self, user_id: UserId, photo: bytes | None) -> bool:
         with self._connection.cursor() as cursor:
             cursor.execute("UPDATE auth_users SET photo = %s WHERE user_id = %s", (photo, user_id))
-            is_known = cursor.rowcount == 1
-        self._connection.commit()
-        return is_known
+            return cursor.rowcount == 1
 
 
 def _to_account(row: tuple[str, str, str, str, str]) -> UserAccount:

@@ -6,6 +6,13 @@ import { useSessionStore } from '@/features/auth/session'
 
 import { initials } from './initials'
 
+/** Invalidate this after changing the name, or the initials stay as they were. */
+export const nameQuery = (api: Api, email: string) =>
+  queryOptions({
+    queryKey: ['own-name', email],
+    queryFn: ({ signal }) => api.getProfile(signal),
+  })
+
 /** `email` keeps a reply that arrives after signing out away from the next user. */
 export const photoQuery = (api: Api, email: string) =>
   queryOptions({
@@ -17,10 +24,7 @@ export const photoQuery = (api: Api, email: string) =>
 export function useOwnAvatar() {
   const api = useApi()
   const session = useSessionStore()
-  const { data: profile } = useQuery({
-    queryKey: ['own-name', session.email],
-    queryFn: ({ signal }) => api.getProfile(signal),
-  })
+  const { data: profile } = useQuery(nameQuery(api, session.email))
   const { data: photo } = useQuery(photoQuery(api, session.email))
 
   return {

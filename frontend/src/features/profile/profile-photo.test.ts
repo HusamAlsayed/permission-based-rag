@@ -49,6 +49,7 @@ describe('changing the photo', () => {
     await user.upload(await picker(), PNG)
 
     expect(await screen.findByRole('button', { name: 'Change photo' })).toBeVisible()
+    expect(await screen.findByRole('status')).toHaveTextContent('Your photo is saved.')
     expect(photos()).toEqual([PHOTO, PHOTO])
     expect(requests.map(({ body }) => body)).toEqual([{ image: btoa('pixels') }])
   })
@@ -58,7 +59,11 @@ describe('changing the photo', () => {
     const { user } = await open(PHOTO)
     await user.click(await screen.findByRole('button', { name: 'Remove photo' }))
 
-    expect(await screen.findByRole('button', { name: 'Add photo' })).toBeVisible()
+    const add = await screen.findByRole('button', { name: 'Add photo' })
+    await waitFor(() => {
+      expect(add).toHaveFocus()
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Your photo is removed.')
     expect(photos()).toEqual([])
     expect(requests).toHaveLength(1)
   })

@@ -5,12 +5,12 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.adapters.pillow_photo_processor import MAX_PIXELS
+from app.adapters.pillow_photo_processor import MAX_DECODED_PIXELS
 from tests.conftest import Headers, Login
 
 URL = "/v1/auth/profile/photo"
 EMAIL = "new.user@example.com"
-ORIENTATION, CAMERA_MAKE = 0x0112, 0x010F
+ORIENTATION, CAMERA_MAKE, RESOLUTION_UNIT = 0x0112, 0x010F, 0x0128
 
 
 def _accept_invitation(client: TestClient, admin: Headers) -> Headers:
@@ -98,6 +98,31 @@ def test_photo_keeps_transparency(client: TestClient, user: Headers) -> None:
     assert photo.convert("RGBA").getchannel("A").getextrema() == (0, 0)
 
 
+def test_large_jpeg_is_accepted(client: TestClient, user: Headers) -> None:
+    body = {"image": _encode(Image.new("L", (8064, 6048)), "JPEG")}
+    assert client.put(URL, json=body, headers=user).status_code == 200
+
+
+def test_malformed_metadata_does_not_matter(client: TestClient, user: Headers) -> None:
+    exif = Image.Exif()
+    exif[ORIENTATION] = 6
+    exif[RESOLUTION_UNIT] = 2
+    jpeg = base64.b64decode(_encode(Image.new("RGB", (40, 30)), "JPEG", exif))
+    # The unit claims to be text instead of a number.
+    number, text = b"\x01\x28\x00\x03", b"\x01\x28\x00\x02"
+    if number not in jpeg:
+        number, text = b"\x28\x01\x03\x00", b"\x28\x01\x02\x00"
+    assert jpeg.count(number) == 1
+    body = {"image": base64.b64encode(jpeg.replace(number, text)).decode()}
+    assert client.put(URL, json=body, headers=user).status_code == 200
+
+
+def test_16_bit_greyscale_keeps_its_brightness(client: TestClient, user: Headers) -> None:
+    body = {"image": _encode(Image.new("I;16", (20, 20), 0x8000))}
+    photo = _decode(client.put(URL, json=body, headers=user).json()["photo"])
+    assert 120 < photo.convert("L").getpixel((128, 128)) < 136  # type: ignore[operator]
+
+
 def _truncated_png() -> str:
     noise = base64.b64decode(_encode(Image.effect_noise((64, 64), 50)))
     return base64.b64encode(noise[: len(noise) // 2]).decode()
@@ -111,7 +136,7 @@ def _truncated_png() -> str:
         (base64.b64encode(b"<svg onload='alert(1)'/>").decode(), "JPEG, PNG or WebP"),
         (_encode(Image.new("RGB", (4, 4)), "GIF"), "JPEG, PNG or WebP"),
         (_truncated_png(), "JPEG, PNG or WebP"),
-        (_encode(Image.new("1", (10_000, MAX_PIXELS // 10_000 + 1))), "too many pixels"),
+        (_encode(Image.new("1", (4_000, MAX_DECODED_PIXELS // 4_000 + 1))), "too many pixels"),
     ],
     ids=["not-base64", "not-ascii", "svg", "gif", "truncated", "too-many-pixels"],
 )

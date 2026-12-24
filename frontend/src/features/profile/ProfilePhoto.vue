@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { z } from 'zod'
 
 import { useApi, type Photo } from '@/api/client'
@@ -20,6 +20,8 @@ const queryClient = useQueryClient()
 const session = useSessionStore()
 const { photo } = useOwnAvatar()
 const picker = useTemplateRef('picker')
+const actions = useTemplateRef('actions')
+const saved = ref<string | null>(null)
 
 const upload = useForm<{ image: File | null }, { image: File | null }>({
   initial: () => ({ image: null }),
@@ -31,17 +33,24 @@ const upload = useForm<{ image: File | null }, { image: File | null }>({
       .nullable(),
   }),
   submit: async ({ image }) => {
-    if (image) await save(async () => api.replacePhoto({ image: await toBase64(image) }))
+    if (!image) return
+    await save(async () => api.replacePhoto({ image: await toBase64(image) }))
+    saved.value = 'Your photo is saved.'
   },
 })
 const removal = useForm({
   initial: () => ({}),
   schema: z.object({}),
-  submit: () =>
-    save(async () => {
+  submit: async () => {
+    await save(async () => {
       await api.deletePhoto()
       return { photo: null }
-    }),
+    })
+    saved.value = 'Your photo is removed.'
+    await nextTick()
+    // The button that had the focus is gone.
+    actions.value?.querySelector('button')?.focus()
+  },
 })
 
 const isBusy = computed(() => upload.isSubmitting.value || removal.isSubmitting.value)
@@ -68,6 +77,7 @@ async function onChosen(event: Event): Promise<void> {
   input.value = ''
   if (!image) return
   removal.reset()
+  saved.value = null
   upload.values.image = image
   await upload.submit()
 }
@@ -75,6 +85,7 @@ async function onChosen(event: Event): Promise<void> {
 async function remove(): Promise<void> {
   if (isBusy.value) return
   upload.reset()
+  saved.value = null
   await removal.submit()
 }
 
@@ -103,7 +114,7 @@ function toBase64(file: File): Promise<string> {
           {{ photo ? 'This is your photo.' : 'Without a photo, your initials are shown.' }}
           Use a JPEG, PNG or WebP image of at most 10 MB. It is cropped to a circle.
         </p>
-        <div class="actions">
+        <div ref="actions" class="actions">
           <BaseButton variant="secondary" :busy="isBusy" @click="choose">
             {{ upload.isSubmitting.value ? 'Uploading…' : photo ? 'Change photo' : 'Add photo' }}
           </BaseButton>
@@ -123,6 +134,7 @@ function toBase64(file: File): Promise<string> {
       @change="onChosen"
     />
     <BaseAlert v-if="error" tone="error">{{ error }}</BaseAlert>
+    <BaseAlert v-else-if="saved" tone="success">{{ saved }}</BaseAlert>
   </section>
 </template>
 
