@@ -5,6 +5,7 @@ import psycopg
 
 from app.domain.access import RoleName, UserId
 from app.domain.identity import Invitation, UserAccount
+from app.telemetry import span
 
 
 class PostgresIdentityStore:
@@ -26,6 +27,7 @@ class PostgresIdentityStore:
             autocommit=False,
         )
 
+    @span("postgres.save_invitation")
     def save_invitation(self, invitation: Invitation) -> None:
         with self._connection.cursor() as cursor:
             cursor.execute(
@@ -48,6 +50,7 @@ class PostgresIdentityStore:
             )
         self._connection.commit()
 
+    @span("postgres.consume_invitation")
     def consume_invitation(self, token: str) -> Invitation | None:
         with self._connection.cursor() as cursor:
             cursor.execute(
@@ -71,6 +74,7 @@ class PostgresIdentityStore:
             expires_at=expires_at,
         )
 
+    @span("postgres.save_user")
     def save_user(self, account: UserAccount) -> None:
         with self._connection.cursor() as cursor:
             cursor.execute(
@@ -93,6 +97,7 @@ class PostgresIdentityStore:
             )
         self._connection.commit()
 
+    @span("postgres.get_user_by_email")
     def get_user_by_email(self, email: str) -> UserAccount | None:
         with self._connection.cursor() as cursor:
             cursor.execute(
@@ -115,6 +120,7 @@ class PostgresIdentityStore:
             password_hash=password_hash,
         )
 
+    @span("postgres.get_full_names")
     def get_full_names(self, user_ids: Collection[UserId]) -> dict[UserId, str]:
         with self._connection.cursor() as cursor:
             cursor.execute(

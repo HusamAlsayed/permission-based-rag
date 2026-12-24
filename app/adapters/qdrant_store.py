@@ -17,6 +17,7 @@ from app.domain.documents import (
     StoredDocument,
     Vector,
 )
+from app.telemetry import span
 
 # Arbitrary but fixed: chunk ids must be stable so that an update overwrites in place.
 _POINT_NAMESPACE = uuid.UUID("5b0c8a52-6d0e-4a55-9b5a-0f6f5d1f7c11")
@@ -63,6 +64,7 @@ class QdrantChunkStore:
         self._collection = collection
         self._ensure_collection(dimension, create_indexes=create_indexes)
 
+    @span("qdrant.document_exists")
     def document_exists(self, doc_id: DocumentId, visibility: Visibility) -> bool:
         conditions = [_match("doc_id", doc_id), *_visibility_conditions(visibility)]
         result = self._client.count(
@@ -70,6 +72,7 @@ class QdrantChunkStore:
         )
         return result.count > 0
 
+    @span("qdrant.get_document")
     def get_document(self, doc_id: DocumentId, visibility: Visibility) -> StoredDocument | None:
         conditions = [_match("doc_id", doc_id), _first_chunk(), *_visibility_conditions(visibility)]
         records, _ = self._client.scroll(
@@ -83,6 +86,7 @@ class QdrantChunkStore:
         payload = ChunkPayload.model_validate(records[0].payload)
         return StoredDocument(info=_to_info(payload), content=payload.content)
 
+    @span("qdrant.list_documents")
     def list_documents(
         self,
         visibility: Visibility,
@@ -123,6 +127,7 @@ class QdrantChunkStore:
                 return DocumentPage(tuple(documents), next_cursor=None)
             offset = str(next_offset)
 
+    @span("qdrant.list_writers")
     def list_writers(self, visibility: Visibility) -> list[UserId]:
         response = self._client.facet(
             self._collection,
@@ -132,6 +137,7 @@ class QdrantChunkStore:
         )
         return [UserId(str(hit.value)) for hit in response.hits]
 
+    @span("qdrant.replace_document")
     def replace_document(
         self, document: StoredDocument, chunks: Sequence[Chunk], vectors: Sequence[Vector]
     ) -> None:
@@ -155,9 +161,11 @@ class QdrantChunkStore:
         )
         self._client.upsert(self._collection, points=points, wait=True)
 
+    @span("qdrant.delete_document")
     def delete_document(self, doc_id: DocumentId) -> None:
         self._delete([_match("doc_id", doc_id)])
 
+    @span("qdrant.search")
     def search(
         self, vector: Vector, visibility: Visibility, category: str | None, limit: int
     ) -> list[SearchHit]:

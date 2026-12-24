@@ -1,0 +1,31 @@
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 0.0.0.0:4318
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
+
+# Traces are deleted after 10 days. Keep monitoring/loki.yaml the same.
+overrides:
+  defaults:
+    compaction:
+      block_retention: 240h
+
+query_frontend:
+  search:
+    # The default of 7 days would refuse a search over everything we keep.
+    max_duration: 241h
+
+usage_report:
+  reporting_enabled: false

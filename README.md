@@ -106,6 +106,41 @@ Auth invitation/user state is persisted in Postgres configured by
 - Changing or deleting a document needs a role that has `documents.write` and is listed on it.
 - Anyone with `documents.write` may share a document with any role.
 
+## Monitoring
+
+The API sends traces to Tempo and logs to Loki, and Grafana shows both.
+
+```bash
+# set GRAFANA_ADMIN_PASSWORD in .env
+make monitoring-up      # Grafana at http://localhost:3000, user admin
+```
+
+The **RAG endpoints** dashboard shows requests, failures and durations, and filters by endpoint,
+user and client IP. Filter by a user or an IP to follow a caller from one endpoint to the next.
+Open a request to see its trace.
+
+- Every request is logged with its endpoint, status, duration, user id and client IP. Document
+  text, questions, passwords and tokens are not logged. Exception details go to the log only.
+- Traces and logs are kept for 10 days: `monitoring/tempo.yaml` and `monitoring/loki.yaml`.
+- Above `telemetry.max_traces_per_second` in `config.yaml`, further traces are dropped. The log
+  still has every request.
+- After adding an endpoint, add its route to the `endpoint` variable in
+  `monitoring/grafana/dashboards/endpoints.json`; a test checks this.
+- To add a step to the traces, use `span` from `app/telemetry.py`:
+
+  ```python
+  with span("rerank", candidates=len(hits)):  # or @span("rerank") on a non-async function
+      ...
+  ```
+
+- A caller that sends a `traceparent` header has its requests joined into one trace.
+- Behind a proxy, set `FORWARDED_ALLOW_IPS` to the proxy's address. Otherwise the client IP is
+  the proxy's.
+- In the dev container, set `TELEMETRY_TRACES_URL` and `TELEMETRY_LOGS_URL` as in
+  `.devcontainer/devcontainer.env.example`. With Docker Engine on Linux, also publish the Tempo
+  and Loki ports on the Docker bridge address: `host.docker.internal` cannot reach `127.0.0.1`.
+- To run without monitoring, set `telemetry.enabled` to `false`.
+
 ## Errors
 
 ```json

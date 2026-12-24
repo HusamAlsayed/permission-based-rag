@@ -26,6 +26,13 @@ auth-db-down: ## stop local Postgres for auth state
 auth-db-migrate: ## apply auth schema migrations
 	$(PY) -m app.cli.migrate_auth_store
 
+.PHONY: monitoring-up monitoring-down
+monitoring-up: ## start Grafana, Tempo and Loki; Grafana is on http://localhost:3000
+	docker compose -f docker-compose.monitoring.yml up -d
+
+monitoring-down: ## stop Grafana, Tempo and Loki; keeps their data
+	docker compose -f docker-compose.monitoring.yml down
+
 token:    ## make token USER_ID=alice ROLES=engineering,support
 	@$(PY) -m app.cli.issue_token --user "$(USER_ID)" --roles "$(ROLES)"
 

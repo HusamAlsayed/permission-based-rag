@@ -26,6 +26,7 @@ from app.services.answers import AnswerService
 from app.services.auth import AuthService
 from app.services.documents import DocumentService
 from app.services.search import SearchService
+from app.telemetry import setup_telemetry
 
 
 def create_app() -> FastAPI:
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
         level=config.server.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+    shutdown_telemetry = setup_telemetry(config.telemetry)
     embedder = FastEmbedEmbedder(config.embedding)
     store = QdrantChunkStore(
         new_qdrant_client(config.vector_store, secrets.qdrant_api_key),
@@ -58,10 +60,18 @@ def create_app() -> FastAPI:
         store=store,
         embedder=embedder,
         generator=AnthropicAnswerGenerator(
-            config.llm, anthropic.Anthropic(timeout=config.llm.timeout_seconds)
+            config.llm,
+            anthropic.Anthropic(
+                timeout=config.llm.timeout_seconds,
+                # Spans carry metadata only, never prompts, and our trace ids stay with us.
+                open_telemetry={
+                    "propagation": False,
+                    "traces": {"content_mode": "metadata_only"},
+                },
+            ),
         ),
     )
-    return new_api(services)
+    return new_api(services, on_shutdown=shutdown_telemetry)
 
 
 def new_services(

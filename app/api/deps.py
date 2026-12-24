@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from opentelemetry import trace
 
 from app.domain.access import Principal
 from app.domain.ports import Authenticator
@@ -40,7 +41,9 @@ def get_principal(
 ) -> Principal:
     if credentials is None:
         raise UnauthenticatedError("missing bearer token")
-    return services.authenticator.authenticate(credentials.credentials)
+    principal = services.authenticator.authenticate(credentials.credentials)
+    trace.get_current_span().set_attribute("user.id", principal.user_id)
+    return principal
 
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
