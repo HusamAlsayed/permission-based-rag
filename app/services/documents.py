@@ -1,8 +1,17 @@
+import uuid
 from datetime import UTC, datetime
 
 from app.config import ChunkingConfig
-from app.domain.access import AccessPolicy, Action, Principal, Visibility
-from app.domain.documents import Chunk, Document, DocumentId
+from app.domain.access import AccessPolicy, Action, Principal, UserId, Visibility
+from app.domain.documents import (
+    Chunk,
+    Document,
+    DocumentFilter,
+    DocumentId,
+    DocumentInfo,
+    DocumentPage,
+    StoredDocument,
+)
 from app.domain.ports import ChunkStore, Embedder
 from app.errors import AlreadyExistsError, FieldViolation, InvalidArgumentError, NotFoundError
 from app.services.chunking import chunk_text
@@ -21,6 +30,28 @@ class DocumentService:
         self._embedder = embedder
         self._chunking = chunking
 
+    def get(self, principal: Principal, doc_id: DocumentId) -> StoredDocument:
+        visibility = self._policy.authorize(principal, Action.READ_DOCUMENTS)
+        document = self._store.get_document(doc_id, visibility)
+        if document is None:
+            # Same answer for "missing" and "not shared with you", so ids cannot be probed.
+            raise NotFoundError(f"document {doc_id!r} does not exist or is not shared with you")
+        return document
+
+    def list(
+        self,
+        principal: Principal,
+        document_filter: DocumentFilter,
+        limit: int,
+        cursor: uuid.UUID | None,
+    ) -> DocumentPage:
+        """Return one page of the documents the caller may read: all of them for an admin."""
+        visibility = self._policy.authorize(principal, Action.READ_DOCUMENTS)
+        start, end = document_filter.updated_from, document_filter.updated_to
+        if start is not None and end is not None and start > end:
+            raise InvalidArgumentError([FieldViolation("from_date", "must not be after to_date")])
+        return self._store.list_documents(visibility, document_filter, limit, cursor)
+
     def create(self, principal: Principal, document: Document) -> int:
         """Index a new document and return its number of chunks."""
         self._policy.authorize(principal, Action.WRITE_DOCUMENTS)
@@ -28,23 +59,25 @@ class DocumentService:
         # Checked against all documents, so nobody overwrites one they cannot see.
         if self._store.document_exists(document.doc_id, Visibility.everything()):
             raise AlreadyExistsError(f"document {document.doc_id!r} already exists")
-        return self._index(document)
+        return self._index(document, writer=principal.user_id)
 
     def update(self, principal: Principal, document: Document) -> int:
         """Replace a document, permissions included, and return its number of chunks."""
-        self._require_writable(principal, document.doc_id)
+        current = self._require_writable(principal, document.doc_id)
         self._validate_roles(document)
-        return self._index(document)
+        return self._index(document, writer=current.info.writer)
 
     def delete(self, principal: Principal, doc_id: DocumentId) -> None:
         self._require_writable(principal, doc_id)
         self._store.delete_document(doc_id)
 
-    def _require_writable(self, principal: Principal, doc_id: DocumentId) -> None:
+    def _require_writable(self, principal: Principal, doc_id: DocumentId) -> StoredDocument:
         visibility = self._policy.authorize(principal, Action.WRITE_DOCUMENTS)
-        if not self._store.document_exists(doc_id, visibility):
+        document = self._store.get_document(doc_id, visibility)
+        if document is None:
             # Same answer for "missing" and "not yours", so ids cannot be probed.
             raise NotFoundError(f"document {doc_id!r} does not exist or is not yours to change")
+        return document
 
     def _validate_roles(self, document: Document) -> None:
         unknown = sorted(r for r in document.allowed_roles if not self._policy.is_known(r))
@@ -57,7 +90,7 @@ class DocumentService:
                 ]
             )
 
-    def _index(self, document: Document) -> int:
+    def _index(self, document: Document, writer: UserId | None) -> int:
         updated_at = datetime.now(UTC)
         texts = chunk_text(document.content, self._chunking.size, self._chunking.overlap)
         chunks = [
@@ -74,5 +107,14 @@ class DocumentService:
             for index, text in enumerate(texts)
         ]
         vectors = self._embedder.embed_passages(texts)
-        self._store.replace_document(document.doc_id, chunks, vectors)
+        info = DocumentInfo(
+            doc_id=document.doc_id,
+            title=document.title,
+            category=document.category,
+            tags=document.tags,
+            allowed_roles=document.allowed_roles,
+            updated_at=updated_at,
+            writer=writer,
+        )
+        self._store.replace_document(StoredDocument(info, document.content), chunks, vectors)
         return len(chunks)

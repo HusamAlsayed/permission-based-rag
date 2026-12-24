@@ -1,8 +1,9 @@
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import NewType
 
-from app.domain.access import RoleName
+from app.domain.access import RoleName, UserId
 
 DocumentId = NewType("DocumentId", str)
 type Vector = list[float]
@@ -16,6 +17,44 @@ class Document:
     content: str
     tags: tuple[str, ...]
     allowed_roles: frozenset[RoleName]
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentInfo:
+    """An indexed document without its text."""
+
+    doc_id: DocumentId
+    title: str
+    category: str
+    tags: tuple[str, ...]
+    allowed_roles: frozenset[RoleName]
+    updated_at: datetime
+    # Who created the document. None if it was indexed before writers were recorded.
+    writer: UserId | None
+
+
+@dataclass(frozen=True, slots=True)
+class StoredDocument:
+    info: DocumentInfo
+    # The text as it was submitted. None if it was indexed before originals were kept.
+    content: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentFilter:
+    """Conditions are combined with AND; an unset one matches every document."""
+
+    writer: UserId | None = None
+    updated_from: datetime | None = None
+    updated_to: datetime | None = None
+    tags: tuple[str, ...] = ()
+    title_contains: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentPage:
+    documents: tuple[DocumentInfo, ...]
+    next_cursor: uuid.UUID | None
 
 
 @dataclass(frozen=True, slots=True)

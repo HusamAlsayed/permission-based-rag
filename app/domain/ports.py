@@ -3,12 +3,22 @@
 Protocols work like Go interfaces: an adapter satisfies one by having the right methods.
 """
 
+import uuid
 from collections.abc import Sequence
 from datetime import timedelta
 from typing import Protocol
 
 from app.domain.access import Principal, Visibility
-from app.domain.documents import Chunk, DocumentId, GeneratedAnswer, SearchHit, Vector
+from app.domain.documents import (
+    Chunk,
+    DocumentFilter,
+    DocumentId,
+    DocumentPage,
+    GeneratedAnswer,
+    SearchHit,
+    StoredDocument,
+    Vector,
+)
 from app.domain.identity import Invitation, UserAccount
 
 
@@ -29,8 +39,18 @@ class Embedder(Protocol):
 class ChunkStore(Protocol):
     def document_exists(self, doc_id: DocumentId, visibility: Visibility) -> bool: ...
 
+    def get_document(self, doc_id: DocumentId, visibility: Visibility) -> StoredDocument | None: ...
+
+    def list_documents(
+        self,
+        visibility: Visibility,
+        document_filter: DocumentFilter,
+        limit: int,
+        cursor: uuid.UUID | None,
+    ) -> DocumentPage: ...
+
     def replace_document(
-        self, doc_id: DocumentId, chunks: Sequence[Chunk], vectors: Sequence[Vector]
+        self, document: StoredDocument, chunks: Sequence[Chunk], vectors: Sequence[Vector]
     ) -> None: ...
 
     def delete_document(self, doc_id: DocumentId) -> None: ...

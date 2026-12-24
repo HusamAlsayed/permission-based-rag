@@ -222,6 +222,92 @@
         "title": "DocumentResponse",
         "type": "object"
       },
+      "DocumentSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_roles": {
+            "examples": [
+              [
+                "engineering",
+                "support"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Roles",
+            "type": "array"
+          },
+          "category": {
+            "examples": [
+              "engineering"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "doc_id": {
+            "examples": [
+              "eng-rollout-001"
+            ],
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "tags": {
+            "examples": [
+              [
+                "api",
+                "rollout"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "examples": [
+              "Engineering playbook"
+            ],
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "examples": [
+              "2026-12-24T19:30:00Z"
+            ],
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "writer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User id of the creator; null if the document predates this field.",
+            "examples": [
+              "alice"
+            ],
+            "title": "Writer"
+          }
+        },
+        "required": [
+          "doc_id",
+          "title",
+          "category",
+          "tags",
+          "allowed_roles",
+          "writer",
+          "updated_at"
+        ],
+        "title": "DocumentSummary",
+        "type": "object"
+      },
       "Email": {
         "examples": [
           "engineer@example.com"
@@ -353,6 +439,35 @@
         "minLength": 1,
         "type": "string"
       },
+      "GetDocumentResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The full text; null if the document was indexed before originals were kept.",
+            "examples": [
+              "Use peer reviews and CI checks before merging any change."
+            ],
+            "title": "Content"
+          },
+          "document": {
+            "$ref": "#/components/schemas/DocumentSummary"
+          }
+        },
+        "required": [
+          "document",
+          "content"
+        ],
+        "title": "GetDocumentResponse",
+        "type": "object"
+      },
       "InviteRequest": {
         "additionalProperties": false,
         "properties": {
@@ -424,6 +539,59 @@
         "maxLength": 64,
         "minLength": 1,
         "type": "string"
+      },
+      "ListDocumentsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "examples": [
+              [
+                {
+                  "allowed_roles": [
+                    "engineering",
+                    "support"
+                  ],
+                  "category": "engineering",
+                  "doc_id": "eng-rollout-001",
+                  "tags": [
+                    "api",
+                    "rollout"
+                  ],
+                  "title": "Engineering playbook",
+                  "updated_at": "2026-12-24T19:30:00Z",
+                  "writer": "alice"
+                }
+              ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocumentSummary"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "next_page_token": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as page_token to get the next page; null on the last one.",
+            "examples": [
+              "1b4e28ba-2fa1-5bd2-883f-0016d3cca427"
+            ],
+            "title": "Next Page Token"
+          }
+        },
+        "required": [
+          "documents",
+          "next_page_token"
+        ],
+        "title": "ListDocumentsResponse",
+        "type": "object"
       },
       "LoginRequest": {
         "additionalProperties": false,
@@ -988,6 +1156,202 @@
       }
     },
     "/v1/documents": {
+      "get": {
+        "description": "List the documents the caller may read; administrators see all of them.",
+        "operationId": "list_documents_v1_documents_get",
+        "parameters": [
+          {
+            "description": "User id of the document's creator.",
+            "in": "query",
+            "name": "writer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "User id of the document's creator.",
+              "examples": [
+                "alice"
+              ],
+              "title": "Writer"
+            }
+          },
+          {
+            "description": "Last updated on or after this day (UTC).",
+            "in": "query",
+            "name": "from_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last updated on or after this day (UTC).",
+              "examples": [
+                "2026-01-01"
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "description": "Last updated on or before this day (UTC).",
+            "in": "query",
+            "name": "to_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last updated on or before this day (UTC).",
+              "examples": [
+                "2026-12-31"
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "description": "Repeat for several tags; a document must have all of them.",
+            "in": "query",
+            "name": "tags",
+            "required": false,
+            "schema": {
+              "default": [],
+              "description": "Repeat for several tags; a document must have all of them.",
+              "examples": [
+                [
+                  "api",
+                  "rollout"
+                ]
+              ],
+              "items": {
+                "$ref": "#/components/schemas/Label"
+              },
+              "maxItems": 50,
+              "title": "Tags",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Text the title contains, ignoring case. Use /v1/search to search content.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Text the title contains, ignoring case. Use /v1/search to search content.",
+              "examples": [
+                "playbook"
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "examples": [
+                50
+              ],
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "next_page_token of the previous page. Keep the filters the same.",
+            "in": "query",
+            "name": "page_token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next_page_token of the previous page. Keep the filters the same.",
+              "examples": [
+                "1b4e28ba-2fa1-5bd2-883f-0016d3cca427"
+              ],
+              "title": "Page Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDocumentsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Documents",
+        "tags": [
+          "documents"
+        ]
+      },
       "post": {
         "operationId": "create_document_v1_documents_post",
         "requestBody": {
@@ -1092,6 +1456,65 @@
           }
         ],
         "summary": "Delete Document",
+        "tags": [
+          "documents"
+        ]
+      },
+      "get": {
+        "operationId": "get_document_v1_documents__doc_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "examples": [
+                "eng-rollout-001"
+              ],
+              "pattern": "^[A-Za-z0-9._-]{1,128}$",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDocumentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Document",
         "tags": [
           "documents"
         ]

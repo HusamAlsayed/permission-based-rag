@@ -11,6 +11,12 @@ class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
+class QueryModel(BaseModel):
+    """Query parameters: unknown names are rejected. Values arrive as text, so they are parsed."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
 class ResponseModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

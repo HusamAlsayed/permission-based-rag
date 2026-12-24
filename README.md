@@ -65,6 +65,16 @@ Use it to deliver a Jira story end-to-end in an isolated worktree, including
 To add an endpoint: a schema file, a service method, a route file, one line in
 `app/api/server.py`.
 
+Document endpoints, besides create, update and delete:
+- `GET /v1/documents`: the documents the caller may read, all of them for an administrator.
+  Filters: `writer` (user id of the creator), `from_date` and `to_date` (last update, inclusive,
+  UTC), `tags` (repeatable, all must match), `search` (in the title). Pages with `limit` and
+  `page_token`.
+- `GET /v1/documents/{doc_id}`: one document with its full text.
+
+Documents indexed before these endpoints existed have no `writer` and no `content` (both
+`null`). Updating one with `PUT` stores its content; its writer stays unknown.
+
 Authentication endpoints:
 - `POST /v1/auth/invitations` (admin only): invite a user with a position/role.
 - `POST /v1/auth/reset-password`: consume invitation token and set password.
