@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from app.adapters.anthropic_generator import AnthropicAnswerGenerator
 from app.adapters.fastembed_embedder import FastEmbedEmbedder
 from app.adapters.jwt_authenticator import JWTAuthenticator
+from app.adapters.postgres_identity_store import PostgresIdentityStore
 from app.adapters.qdrant_store import QdrantChunkStore, new_qdrant_client
-from app.adapters.sqlite_identity_store import SQLiteIdentityStore
 from app.api.deps import Services
 from app.api.server import new_api
 from app.config import Config, PermissionsConfig, load_config, load_secrets
@@ -48,7 +48,13 @@ def create_app() -> FastAPI:
         config=config,
         authenticator=authenticator,
         issuer=authenticator,
-        identity_store=SQLiteIdentityStore(config.auth_store.path),
+        identity_store=PostgresIdentityStore(
+            host=config.auth_store.host,
+            port=config.auth_store.port,
+            database=config.auth_store.database,
+            user=config.auth_store.user,
+            password=secrets.auth_db_password,
+        ),
         store=store,
         embedder=embedder,
         generator=AnthropicAnswerGenerator(

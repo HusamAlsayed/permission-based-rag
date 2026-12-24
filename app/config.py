@@ -35,7 +35,10 @@ class AuthConfig(ConfigSection):
 
 
 class AuthStoreConfig(ConfigSection):
-    path: NonEmptyStr
+    host: NonEmptyStr
+    port: int = Field(ge=1, le=65535)
+    database: NonEmptyStr
+    user: NonEmptyStr
 
 
 class LLMConfig(ConfigSection):
@@ -113,6 +116,7 @@ class Secrets:
 
     jwt_secret: str = field(repr=False)
     qdrant_api_key: str | None = field(repr=False)
+    auth_db_password: str = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,7 +142,14 @@ def load_secrets() -> Secrets:
             f"RAG_JWT_SECRET must be set to at least {MIN_JWT_SECRET_LENGTH} characters; "
             "copy .env.example to .env and see the notes there"
         )
-    return Secrets(jwt_secret=jwt_secret, qdrant_api_key=os.environ.get("QDRANT_API_KEY") or None)
+    auth_db_password = os.environ.get("AUTH_DB_PASSWORD", "")
+    if not auth_db_password:
+        raise RuntimeError("AUTH_DB_PASSWORD must be set")
+    return Secrets(
+        jwt_secret=jwt_secret,
+        qdrant_api_key=os.environ.get("QDRANT_API_KEY") or None,
+        auth_db_password=auth_db_password,
+    )
 
 
 def load_integration_secrets() -> IntegrationSecrets:

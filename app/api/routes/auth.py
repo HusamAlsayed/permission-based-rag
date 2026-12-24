@@ -28,7 +28,7 @@ def invite_user(
     )
     return InviteResponse(
         email=invited.email,
-        position=str(invited.roles[0]),
+        position=str(invited.position),
         invitation_token=invited.invitation_token,
         expires_at=invited.expires_at,
     )

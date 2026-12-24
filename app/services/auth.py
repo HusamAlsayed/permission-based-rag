@@ -25,9 +25,10 @@ ADMIN_ROLE = RoleName("admin")
 @dataclass(frozen=True, slots=True)
 class InviteResult:
     email: str
+    full_name: str
+    position: RoleName
     invitation_token: str
     expires_at: datetime
-    roles: tuple[RoleName, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,11 +60,7 @@ class AuthService:
     ) -> InviteResult:
         if ADMIN_ROLE not in principal.roles:
             raise PermissionDeniedError("only admins may invite users")
-        if position not in self._known_roles:
-            known = ", ".join(sorted(str(role) for role in self._known_roles))
-            raise InvalidArgumentError(
-                [FieldViolation("position", f"unknown role {position!r}; known roles: {known}")]
-            )
+        self._validate_invite(email=email, full_name=full_name, position=position)
         token = secrets.token_urlsafe(32)
         expires_at = datetime.now(UTC) + INVITATION_TTL
         invitation = Invitation(
@@ -76,9 +73,10 @@ class AuthService:
         self._store.save_invitation(invitation)
         return InviteResult(
             email=invitation.email,
+            full_name=invitation.full_name,
+            position=position,
             invitation_token=invitation.token,
             expires_at=invitation.expires_at,
-            roles=tuple(sorted(invitation.roles)),
         )
 
     def reset_password(self, invitation_token: str, password: str) -> None:
@@ -113,6 +111,20 @@ class AuthService:
             expires_at=expires_at,
             roles=tuple(sorted(account.roles)),
         )
+
+    def _validate_invite(self, *, email: str, full_name: str, position: RoleName) -> None:
+        violations: list[FieldViolation] = []
+        if "@" not in email:
+            violations.append(FieldViolation("email", "must be a valid email address"))
+        if not full_name.strip():
+            violations.append(FieldViolation("full_name", "must not be empty"))
+        if position not in self._known_roles:
+            known = ", ".join(sorted(str(role) for role in self._known_roles))
+            violations.append(
+                FieldViolation("position", f"unknown role {position!r}; known roles: {known}")
+            )
+        if violations:
+            raise InvalidArgumentError(violations)
 
 
 def _hash_password(password: str) -> str:

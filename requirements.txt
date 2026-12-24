@@ -36,6 +36,7 @@ protobuf==7.37.0
 py_rust_stemmers==0.1.8
 pydantic==2.14.4
 pydantic_core==2.50.5
+psycopg[binary]==3.2.13
 PyJWT==2.15.1
 PyYAML==6.0.5
 qdrant-client==1.20.1

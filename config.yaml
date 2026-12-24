@@ -13,7 +13,10 @@ auth:
 
 auth_store:
   # Shared auth state for invitations and credentials.
-  path: ./auth_data/auth.sqlite
+  host: 127.0.0.1
+  port: 5432
+  database: rag_auth
+  user: rag_auth
 
 llm:
   model: claude-opus-5-5

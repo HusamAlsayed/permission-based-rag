@@ -58,6 +58,17 @@ def test_invite_rejects_unknown_role(client: TestClient, login: Login) -> None:
     assert "unknown role" in violation["description"]
 
 
+def test_invite_rejects_invalid_email(client: TestClient, login: Login) -> None:
+    response = client.post(
+        "/v1/auth/invitations",
+        json={"email": "not-an-email", "full_name": "New User", "position": "team-0"},
+        headers=login("admin"),
+    )
+    assert response.status_code == 400
+    violation = response.json()["error"]["field_violations"][0]
+    assert violation["field"] == "email"
+
+
 def test_reset_password_rejects_invalid_invitation_token(client: TestClient) -> None:
     response = client.post(
         "/v1/auth/reset-password",
