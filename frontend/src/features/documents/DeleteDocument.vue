@@ -1,24 +1,28 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue'
+import { nextTick, ref, useId, useTemplateRef } from 'vue'
 
 import { useApi } from '@/api/client'
 import { describeError } from '@/api/errors'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
+import IconButton from '@/shared/ui/IconButton.vue'
 
-const { docId } = defineProps<{ docId: string }>()
+/** Deletes the document after asking. The slot can replace the button that starts it. */
+const { docId, title } = defineProps<{ docId: string; title: string }>()
 const emit = defineEmits<{ deleted: [] }>()
 
 const api = useApi()
-const isConfirming = ref(false)
+const id = useId()
+const isOpen = ref(false)
 const isDeleting = ref(false)
 const error = ref<string | null>(null)
-const question = useTemplateRef('question')
+const dialog = useTemplateRef('dialog')
 
-async function confirm(): Promise<void> {
-  isConfirming.value = true
+async function open(): Promise<void> {
+  error.value = null
+  isOpen.value = true
   await nextTick()
-  question.value?.focus()
+  dialog.value?.showModal()
 }
 
 async function remove(): Promise<void> {
@@ -27,6 +31,7 @@ async function remove(): Promise<void> {
   error.value = null
   try {
     await api.deleteDocument(docId)
+    dialog.value?.close()
     emit('deleted')
   } catch (cause) {
     error.value = describeError(cause)
@@ -37,34 +42,42 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <section class="stack">
-    <h2>Delete</h2>
-    <BaseAlert v-if="error" tone="error">{{ error }}</BaseAlert>
-    <template v-if="isConfirming">
-      <p ref="question" tabindex="-1">
-        Delete <span class="doc-id">{{ docId }}</span> for everyone? This can't be undone.
-      </p>
+  <slot :open="open">
+    <IconButton icon="delete" variant="danger" :label="`Delete ${title}`" @click="open" />
+  </slot>
+  <dialog v-if="isOpen" ref="dialog" :aria-labelledby="id" @close="isOpen = false">
+    <div class="content">
+      <h2 :id="id">Delete “{{ title }}”?</h2>
+      <p>It is deleted for everyone. This can't be undone.</p>
+      <BaseAlert v-if="error" tone="error">{{ error }}</BaseAlert>
       <div class="actions">
+        <BaseButton variant="secondary" @click="dialog?.close()">Keep document</BaseButton>
         <BaseButton variant="danger" :busy="isDeleting" @click="remove">
           {{ isDeleting ? 'Deleting…' : 'Delete for everyone' }}
         </BaseButton>
-        <BaseButton variant="secondary" @click="isConfirming = false">Keep document</BaseButton>
       </div>
-    </template>
-    <div v-else class="actions">
-      <BaseButton variant="danger" @click="confirm">Delete document</BaseButton>
     </div>
-  </section>
+  </dialog>
 </template>
 
 <style scoped>
-section {
-  margin-top: var(--space-5);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--color-line);
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow);
 }
 
-p:focus {
-  outline: none;
+dialog::backdrop {
+  background: #0008;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
 }
 </style>

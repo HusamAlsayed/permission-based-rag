@@ -1,78 +1,57 @@
 <script setup lang="ts">
-import { useQueryClient } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed } from 'vue'
 
 import { useApi } from '@/api/client'
-import { findSearchedDocument, invalidateSearches } from '@/features/search/search-cache'
-import { useForm } from '@/shared/forms/use-form'
+import { describeError } from '@/api/errors'
+import { canChangeDocument } from '@/features/auth/permissions'
+import { useSessionStore } from '@/features/auth/session'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
-import BaseForm from '@/shared/ui/BaseForm.vue'
 
-import { documentSchema, emptyDocument } from './document-form'
-import DeleteDocument from './DeleteDocument.vue'
-import DocumentFields from './DocumentFields.vue'
+import { documentKey } from './documents-cache'
+import EditDocumentForm from './EditDocumentForm.vue'
 
 const { docId } = defineProps<{ docId: string }>()
 
 const api = useApi()
+const session = useSessionStore()
 const queryClient = useQueryClient()
-const outcome = ref<'replaced' | 'deleted' | null>(null)
-const known = findSearchedDocument(queryClient, docId)
 
-const { values, errors, formError, isSubmitting, submit } = useForm({
-  initial: () => ({
-    ...emptyDocument(),
-    ...(known && {
-      title: known.title,
-      category: known.category,
-      tags: known.tags.join(', '),
-    }),
-  }),
-  schema: documentSchema,
-  submit: async (body) => {
-    outcome.value = null
-    await api.updateDocument(docId, body)
-    outcome.value = 'replaced'
-    void invalidateSearches(queryClient)
-  },
+// Never start editing from a cached copy: saving it would undo changes made since. `gcTime`
+// drops it on a timer, which can be late when the page is reopened at once.
+queryClient.removeQueries({ queryKey: documentKey(docId) })
+const { data, error, isFetching, refetch } = useQuery({
+  queryKey: computed(() => documentKey(docId)),
+  queryFn: ({ queryKey: [, id], signal }) => api.getDocument(id, signal),
+  gcTime: 0,
+  // A newer version could replace the form, and with it what the user typed.
+  refetchOnReconnect: false,
 })
-
-function onDeleted(): void {
-  outcome.value = 'deleted'
-  void invalidateSearches(queryClient)
-}
 </script>
 
 <template>
-  <h1>Replace or delete a document</h1>
+  <h1>Edit a document</h1>
   <p class="lead">
-    Document <span class="doc-id">{{ docId }}</span>
+    Document
+    <RouterLink class="doc-id" :to="{ name: 'document', params: { docId } }">{{
+      docId
+    }}</RouterLink>
   </p>
 
   <div class="page-body sections">
-    <BaseAlert v-if="outcome === 'deleted'" tone="success">
-      <p>The document is deleted. Searches and answers no longer use it.</p>
-      <p><RouterLink :to="{ name: 'document-new' }">Add a document</RouterLink></p>
+    <BaseAlert
+      v-if="data && !canChangeDocument(session.roles, data.document.allowed_roles)"
+      tone="warning"
+    >
+      You can read this document, but none of your roles may change it.
     </BaseAlert>
-    <template v-else>
-      <BaseAlert tone="warning">
-        This replaces the whole document, including who can use it. The current text and roles can't
-        be shown here, so enter all of them again.
-      </BaseAlert>
-      <BaseForm class="sections" :submit="submit" :error="formError">
-        <DocumentFields v-model="values" :errors="errors" />
-        <div class="actions">
-          <BaseButton type="submit" :busy="isSubmitting">
-            {{ isSubmitting ? 'Replacing…' : 'Replace document' }}
-          </BaseButton>
-        </div>
-      </BaseForm>
-      <BaseAlert v-if="outcome === 'replaced'" tone="success">
-        The document is replaced. Searches and answers use the new text.
-      </BaseAlert>
-      <DeleteDocument :doc-id="docId" @deleted="onDeleted" />
-    </template>
+    <EditDocumentForm v-else-if="data" :stored="data" />
+    <BaseAlert v-else-if="error && !isFetching" tone="error">
+      <p>{{ describeError(error) }}</p>
+      <p><BaseButton variant="secondary" @click="refetch()">Try again</BaseButton></p>
+    </BaseAlert>
+    <p v-else role="status">Loading…</p>
   </div>
 </template>
 

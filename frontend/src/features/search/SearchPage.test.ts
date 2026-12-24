@@ -66,6 +66,6 @@ describe('searching', () => {
     mockApi('post', '/v1/search', () => json({ results: [result] }))
     await renderApp('/search?q=api', { roles: [role] })
     await screen.findByText('Engineering playbook')
-    expect(screen.queryAllByRole('link', { name: /Replace or delete/ })).toHaveLength(count)
+    expect(screen.queryAllByRole('link', { name: /^Edit / })).toHaveLength(count)
   })
 })

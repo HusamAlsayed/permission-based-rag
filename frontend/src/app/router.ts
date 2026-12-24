@@ -17,6 +17,8 @@ declare module 'vue-router' {
     /** Routes need a session unless they say otherwise, so a forgotten entry fails closed. */
     access?: 'public'
     permission?: Permission
+    /** The menu entry to highlight on a page that has none of its own. */
+    menu?: string
   }
 }
 
@@ -51,17 +53,30 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Search', permission: 'documents.read' },
       },
       {
+        path: 'documents',
+        name: 'documents',
+        component: () => import('@/features/documents/DocumentsPage.vue'),
+        meta: { title: 'Documents', permission: 'documents.read' },
+      },
+      {
         path: 'documents/new',
         name: 'document-new',
         component: () => import('@/features/documents/AddDocumentPage.vue'),
-        meta: { title: 'Add a document', permission: 'documents.write' },
+        meta: { title: 'Add a document', permission: 'documents.write', menu: 'documents' },
+      },
+      {
+        path: 'documents/:docId',
+        name: 'document',
+        component: () => import('@/features/documents/DocumentPage.vue'),
+        props: true,
+        meta: { title: 'Document', permission: 'documents.read', menu: 'documents' },
       },
       {
         path: 'documents/:docId/edit',
         name: 'document-edit',
         component: () => import('@/features/documents/EditDocumentPage.vue'),
         props: true,
-        meta: { title: 'Replace or delete a document', permission: 'documents.write' },
+        meta: { title: 'Edit a document', permission: 'documents.write', menu: 'documents' },
       },
       {
         path: 'invitations/new',

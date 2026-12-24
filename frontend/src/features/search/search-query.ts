@@ -1,6 +1,7 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 
 import type { SearchRequest } from '@/api/client'
+import { queryString } from '@/shared/route-query'
 
 /** The largest must not exceed retrieval.max_limit in config.yaml; a test checks that. */
 export const RESULT_LIMITS = [5, 10, 20] as const
@@ -12,8 +13,8 @@ export type SearchParams = Required<{ [K in keyof SearchRequest]: NonNullable<Se
 export function parseSearch(query: LocationQuery): SearchParams {
   const limit = Number(query.limit)
   return {
-    query: text(query.q).trim(),
-    category: text(query.category).trim().toLowerCase(),
+    query: queryString(query.q).trim(),
+    category: queryString(query.category).trim().toLowerCase(),
     limit: RESULT_LIMITS.find((allowed) => allowed === limit) ?? DEFAULT_LIMIT,
   }
 }
@@ -24,8 +25,4 @@ export function searchToQuery({ query, category, limit }: SearchParams): Locatio
     ...(category && { category }),
     ...(limit !== DEFAULT_LIMIT && { limit }),
   }
-}
-
-function text(value: LocationQuery[string] | undefined): string {
-  return typeof value === 'string' ? value : ''
 }

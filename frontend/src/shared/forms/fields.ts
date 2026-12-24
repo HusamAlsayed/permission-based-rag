@@ -23,6 +23,11 @@ export const documentId = z
   .trim()
   .regex(/^[A-Za-z0-9._-]{1,128}$/, 'Use letters, digits, dots, hyphens and underscores only.')
 
+export const tags = z
+  .array(z.string())
+  .refine((all) => all.length <= 50, 'Use at most 50 tags.')
+  .refine((all) => all.every((tag) => tag.length <= 64), 'Keep each tag to 64 characters.')
+
 /** "api, Rollout ,api" -> ["api", "rollout"] */
 export const tagList = z
   .string()
@@ -34,5 +39,4 @@ export const tagList = z
         .filter(Boolean),
     ),
   ])
-  .refine((tags) => tags.length <= 50, 'Use at most 50 tags.')
-  .refine((tags) => tags.every((tag) => tag.length <= 64), 'Keep each tag to 64 characters.')
+  .pipe(tags)

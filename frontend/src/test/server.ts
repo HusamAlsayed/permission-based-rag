@@ -6,9 +6,10 @@ import type { ApiErrorStatus, FieldViolation } from '@/api/errors'
 /** The fake API. Requests a test did not set up are refused and logged as errors. */
 export const server = setupServer()
 
-type Method = 'post' | 'put' | 'delete'
+type Method = 'get' | 'post' | 'put' | 'delete'
 
 export interface RecordedRequest {
+  /** With the query string, if there is one. */
   path: string
   body: unknown
   authorization: string | null
@@ -24,8 +25,9 @@ export function mockApi(
   server.use(
     http[method](`*${path}`, async ({ request }) => {
       const text = await request.text()
+      const { pathname, search } = new URL(request.url)
       requests.push({
-        path: new URL(request.url).pathname,
+        path: pathname + search,
         body: text === '' ? null : (JSON.parse(text) as unknown),
         authorization: request.headers.get('Authorization'),
       })

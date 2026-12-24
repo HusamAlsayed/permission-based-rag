@@ -1,6 +1,6 @@
 # Frontend
 
-Vue 3 and TypeScript. Ask questions, search passages, and add, replace or delete documents.
+Vue 3 and TypeScript. Ask questions, search passages, and list, add, edit or delete documents.
 Administrators can also invite people.
 
 ## Run
@@ -41,8 +41,9 @@ Then open `http://localhost:5173/accept-invitation#token=<invitation_token>`.
 | `src/shared/`           | Form handling and UI components; may not import from features       |
 | `src/test/`             | Mounts the real app for tests, with only the network faked          |
 
-To add a page: a component in its feature folder and one entry in `src/app/router.ts`. To call a
-new endpoint: `make openapi web-api`, then one function in `src/api/client.ts`.
+To add a page: a component in its feature folder and one entry in `src/app/router.ts`. To show a
+table: `src/shared/ui/DataTable.vue`, with a list of columns and a slot for each cell that is more
+than text. To call a new endpoint: `make openapi web-api`, then one function in `src/api/client.ts`.
 
 ## Decisions
 
@@ -52,8 +53,8 @@ new endpoint: `make openapi web-api`, then one function in `src/api/client.ts`.
   does not expose them. A test compares the two. They only decide what the UI shows; the API
   enforces permissions. A deployment with other roles needs a matching build.
 - **The access token is in `sessionStorage`.** It survives a reload and disappears with the tab.
-  A script injected into the page could read it, so answers are rendered without raw HTML or
-  images, and `v-html` is a lint error outside `AnswerText.vue`. An HttpOnly cookie would be
+  A script injected into the page could read it, so answers and documents are rendered without raw HTML or
+  images, and `v-html` is a lint error outside `MarkdownText.vue`. An HttpOnly cookie would be
   safer, but needs support in the API.
 - **Server data is in TanStack Query, not in a store.** The cache is emptied when a session ends,
   since the next user may see fewer documents.

@@ -12,6 +12,7 @@ import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseForm from '@/shared/ui/BaseForm.vue'
+import BaseSelect from '@/shared/ui/BaseSelect.vue'
 import FormField from '@/shared/ui/FormField.vue'
 
 import { searchKey } from './search-cache'
@@ -66,9 +67,9 @@ watch(params, (current) => Object.assign(values, current))
       <input v-bind="control" v-model="values.category" class="input" autocapitalize="none" />
     </FormField>
     <FormField v-slot="{ control }" label="Results" :error="errors.limit">
-      <select v-bind="control" v-model="values.limit" class="input">
+      <BaseSelect v-bind="control" v-model="values.limit">
         <option v-for="limit in RESULT_LIMITS" :key="limit" :value="limit">{{ limit }}</option>
-      </select>
+      </BaseSelect>
     </FormField>
     <BaseButton type="submit">Search</BaseButton>
   </BaseForm>

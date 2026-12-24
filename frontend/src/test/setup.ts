@@ -8,6 +8,14 @@ import { server } from './server'
 beforeAll(() => {
   // jsdom has no layout, so it does not implement scrolling.
   vi.stubGlobal('scrollTo', () => undefined)
+  // Nor does it implement modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
   server.listen({ onUnhandledFrame: 'error' })
 })
 afterEach(() => {

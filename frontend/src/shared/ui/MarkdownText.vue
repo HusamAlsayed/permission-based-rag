@@ -1,59 +1,63 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { renderMarkdown } from './markdown'
+import { renderMarkdown } from '@/shared/markdown'
 
-const { text } = defineProps<{ text: string }>()
-const html = computed(() => renderMarkdown(text))
+const { text, keepLineBreaks } = defineProps<{
+  text: string
+  /** For text that may not be Markdown, where a line break means one. */
+  keepLineBreaks?: boolean
+}>()
+const html = computed(() => renderMarkdown(text, { keepLineBreaks }))
 </script>
 
 <template>
   <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown only returns safe HTML -->
-  <div class="answer-text" v-html="html" />
+  <div class="markdown" v-html="html" />
 </template>
 
 <style scoped>
-.answer-text {
+.markdown {
   max-width: var(--measure);
   overflow-wrap: anywhere;
 }
 
-.answer-text :deep(> * + *) {
+.markdown :deep(> * + *) {
   margin-top: var(--space-4);
 }
 
-.answer-text :deep(:is(h1, h2, h3, h4)) {
+.markdown :deep(:is(h1, h2, h3, h4)) {
   margin-top: var(--space-5);
   font-size: var(--text-lead);
   font-weight: 650;
   letter-spacing: 0;
 }
 
-.answer-text :deep(:is(ul, ol)) {
+.markdown :deep(:is(ul, ol)) {
   padding-left: var(--space-5);
 }
 
-.answer-text :deep(li + li) {
+.markdown :deep(li + li) {
   margin-top: var(--space-1);
 }
 
-.answer-text :deep(:is(pre, table)) {
+.markdown :deep(:is(pre, table)) {
   display: block;
   overflow-x: auto;
 }
 
-.answer-text :deep(pre) {
+.markdown :deep(pre) {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
   background: var(--color-hover);
 }
 
-.answer-text :deep(code) {
+.markdown :deep(code) {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
 
-.answer-text :deep(:is(th, td)) {
+.markdown :deep(:is(th, td)) {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-line);
   text-align: left;

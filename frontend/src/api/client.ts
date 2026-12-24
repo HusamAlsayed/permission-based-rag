@@ -2,13 +2,17 @@ import createClient from 'openapi-fetch'
 import { inject, type InjectionKey } from 'vue'
 
 import { ApiError, toApiError } from './errors'
-import type { components, paths } from './schema'
+import type { components, operations, paths } from './schema'
 
 type Schemas = components['schemas']
 export type Answer = Schemas['AnswerResponse']
 export type AnswerRequest = Schemas['AnswerRequest']
 export type Citation = Schemas['CitationBody']
 export type CreateDocumentRequest = Schemas['CreateDocumentRequest']
+export type DocumentListQuery = NonNullable<
+  operations['list_documents_v1_documents_get']['parameters']['query']
+>
+export type DocumentSummary = Schemas['DocumentSummary']
 export type IndexedDocument = Schemas['DocumentResponse']
 export type Invitation = Schemas['InviteResponse']
 export type InviteRequest = Schemas['InviteRequest']
@@ -17,6 +21,7 @@ export type LoginResult = Schemas['LoginResponse']
 export type ResetPasswordRequest = Schemas['ResetPasswordRequest']
 export type SearchRequest = Schemas['SearchRequest']
 export type SearchResult = Schemas['SearchResult']
+export type StoredDocument = Schemas['GetDocumentResponse']
 export type UpdateDocumentRequest = Schemas['UpdateDocumentRequest']
 
 export interface ApiOptions {
@@ -75,6 +80,21 @@ export function createApi({ baseUrl, getAccessToken, onTokenRejected }: ApiOptio
 
     createAnswer: (body: AnswerRequest, signal: AbortSignal) =>
       send((headers) => http.POST('/v1/answers', { body, headers, signal })),
+
+    listDocuments: (query: DocumentListQuery, signal: AbortSignal) =>
+      send((headers) => http.GET('/v1/documents', { params: { query }, headers, signal })),
+
+    getDocument: (docId: string, signal: AbortSignal) =>
+      send((headers) =>
+        http.GET('/v1/documents/{doc_id}', {
+          params: { path: { doc_id: docId } },
+          headers,
+          signal,
+        }),
+      ),
+
+    listWriters: (signal: AbortSignal) =>
+      send((headers) => http.GET('/v1/writers', { headers, signal })),
 
     createDocument: (body: CreateDocumentRequest) =>
       send((headers) => http.POST('/v1/documents', { body, headers })),

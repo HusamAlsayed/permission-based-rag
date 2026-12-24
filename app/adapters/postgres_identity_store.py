@@ -1,4 +1,5 @@
 import json
+from collections.abc import Collection
 
 import psycopg
 
@@ -113,3 +114,13 @@ class PostgresIdentityStore:
             roles=frozenset(RoleName(role) for role in json.loads(roles_json)),
             password_hash=password_hash,
         )
+
+    def get_full_names(self, user_ids: Collection[UserId]) -> dict[UserId, str]:
+        with self._connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT user_id, full_name FROM auth_users WHERE user_id = ANY(%s)",
+                (list(user_ids),),
+            )
+            rows = cursor.fetchall()
+        self._connection.commit()
+        return {UserId(user_id): full_name for user_id, full_name in rows}

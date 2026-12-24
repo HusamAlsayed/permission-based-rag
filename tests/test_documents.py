@@ -73,6 +73,43 @@ def test_list_filters(client: TestClient, authenticator: JWTAuthenticator) -> No
     assert listed(client, alice, {"search": "board", "writer": "alice"}) == []
 
 
+def test_writers_are_named_and_limited_to_documents_the_caller_may_see(
+    client: TestClient, authenticator: JWTAuthenticator, login: Login
+) -> None:
+    invitation = client.post(
+        "/v1/auth/invitations",
+        json={"email": "zoe@example.com", "full_name": "Zoe Zimmer", "position": "team-0"},
+        headers=login("admin"),
+    ).json()
+    credentials = {"password": "super-secret"}
+    client.post(
+        "/v1/auth/reset-password",
+        json=credentials | {"invitation_token": invitation["invitation_token"]},
+    )
+    token = client.post("/v1/auth/login", json=credentials | {"email": "zoe@example.com"}).json()[
+        "access_token"
+    ]
+    put(client, {"Authorization": f"Bearer {token}"}, "a", content="long " * 500)
+    put(client, as_user(authenticator, "bob", "team-0"), "b")
+    put(client, as_user(authenticator, "eve", "team-1"), "c", allowed_roles=["team-1"])
+
+    def writers(headers: Headers) -> list[dict[str, str | None]]:
+        response = client.get("/v1/writers", headers=headers)
+        assert response.status_code == 200, response.text
+        found: list[dict[str, str | None]] = response.json()["writers"]
+        return found
+
+    bob, zoe = writers(login("team-0"))
+    assert bob == {"user_id": "bob", "full_name": None}
+    assert zoe["full_name"] == "Zoe Zimmer"
+    assert listed(client, login("team-0"), {"writer": str(zoe["user_id"])}) == ["a"]
+    assert [w["user_id"] for w in writers(login("team-1"))] == ["eve"]
+    assert len(writers(login("admin"))) == 3
+    assert writers(login("team-2")) == []
+    assert client.get("/v1/writers", headers=login("unknown")).status_code == 403
+    assert client.get("/v1/writers").status_code == 401
+
+
 def test_date_filters_include_both_days(client: TestClient, login: Login) -> None:
     put(client, login("team-0"), "a")
     document = client.get("/v1/documents/a", headers=login("team-0")).json()["document"]

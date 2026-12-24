@@ -11,8 +11,9 @@ from app.domain.documents import (
     DocumentInfo,
     DocumentPage,
     StoredDocument,
+    Writer,
 )
-from app.domain.ports import ChunkStore, Embedder
+from app.domain.ports import ChunkStore, Embedder, IdentityStore
 from app.errors import AlreadyExistsError, FieldViolation, InvalidArgumentError, NotFoundError
 from app.services.chunking import chunk_text
 
@@ -24,11 +25,13 @@ class DocumentService:
         store: ChunkStore,
         embedder: Embedder,
         chunking: ChunkingConfig,
+        identities: IdentityStore,
     ) -> None:
         self._policy = policy
         self._store = store
         self._embedder = embedder
         self._chunking = chunking
+        self._identities = identities
 
     def get(self, principal: Principal, doc_id: DocumentId) -> StoredDocument:
         visibility = self._policy.authorize(principal, Action.READ_DOCUMENTS)
@@ -51,6 +54,16 @@ class DocumentService:
         if start is not None and end is not None and start > end:
             raise InvalidArgumentError([FieldViolation("from_date", "must not be after to_date")])
         return self._store.list_documents(visibility, document_filter, limit, cursor)
+
+    def writers(self, principal: Principal) -> tuple[Writer, ...]:
+        """Return who wrote the documents the caller may read. Other users are not revealed."""
+        visibility = self._policy.authorize(principal, Action.READ_DOCUMENTS)
+        user_ids = self._store.list_writers(visibility)
+        names = self._identities.get_full_names(user_ids)
+        writers = [Writer(user_id, names.get(user_id)) for user_id in user_ids]
+        return tuple(
+            sorted(writers, key=lambda w: ((w.full_name or w.user_id).casefold(), w.user_id))
+        )
 
     def create(self, principal: Principal, document: Document) -> int:
         """Index a new document and return its number of chunks."""

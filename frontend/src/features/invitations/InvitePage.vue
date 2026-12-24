@@ -11,6 +11,7 @@ import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseForm from '@/shared/ui/BaseForm.vue'
+import BaseSelect from '@/shared/ui/BaseSelect.vue'
 import CopyButton from '@/shared/ui/CopyButton.vue'
 import FormField from '@/shared/ui/FormField.vue'
 
@@ -73,10 +74,10 @@ const { values, errors, formError, isSubmitting, submit, reset } = useForm({
         hint="Decides which documents they can use. It replaces the role of an existing account."
         :error="errors.position"
       >
-        <select v-bind="control" v-model="values.position" class="input">
+        <BaseSelect v-bind="control" v-model="values.position">
           <option value="" disabled>Choose a role</option>
           <option v-for="role in ROLE_NAMES" :key="role" :value="role">{{ role }}</option>
-        </select>
+        </BaseSelect>
       </FormField>
       <div class="actions">
         <BaseButton type="submit" :busy="isSubmitting">

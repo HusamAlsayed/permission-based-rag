@@ -21,6 +21,9 @@ from app.domain.documents import (
 # Arbitrary but fixed: chunk ids must be stable so that an update overwrites in place.
 _POINT_NAMESPACE = uuid.UUID("5b0c8a52-6d0e-4a55-9b5a-0f6f5d1f7c11")
 
+# More writers than this are cut off, the ones with the fewest documents first.
+_MAX_WRITERS = 1000
+
 # Points read per request when titles are matched here rather than by Qdrant.
 _TITLE_SCAN_BATCH = 256
 
@@ -119,6 +122,15 @@ class QdrantChunkStore:
             if next_offset is None:
                 return DocumentPage(tuple(documents), next_cursor=None)
             offset = str(next_offset)
+
+    def list_writers(self, visibility: Visibility) -> list[UserId]:
+        response = self._client.facet(
+            self._collection,
+            key="writer",
+            facet_filter=models.Filter(must=[_first_chunk(), *_visibility_conditions(visibility)]),
+            limit=_MAX_WRITERS,
+        )
+        return [UserId(str(hit.value)) for hit in response.hits]
 
     def replace_document(
         self, document: StoredDocument, chunks: Sequence[Chunk], vectors: Sequence[Vector]

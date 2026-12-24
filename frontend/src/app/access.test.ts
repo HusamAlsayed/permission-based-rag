@@ -78,9 +78,9 @@ describe('signing in', () => {
 
 describe('permissions', () => {
   it.each([
-    [['support'], ['Ask', 'Search']],
-    [['hr'], ['Ask', 'Search', 'Add document']],
-    [['admin'], ['Ask', 'Search', 'Add document', 'Invite']],
+    [['support'], ['Ask', 'Search', 'Documents']],
+    [['hr'], ['Ask', 'Search', 'Documents']],
+    [['admin'], ['Ask', 'Search', 'Documents', 'Invite']],
   ])('%j sees the menu %j', async (roles, expected) => {
     await renderApp('/ask', { roles })
     expect(menu()).toEqual(expected)

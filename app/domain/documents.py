@@ -34,6 +34,13 @@ class DocumentInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class Writer:
+    user_id: UserId
+    # None if there is no account with this id, such as for a token issued on the command line.
+    full_name: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class StoredDocument:
     info: DocumentInfo
     # The text as it was submitted. None if it was indexed before originals were kept.

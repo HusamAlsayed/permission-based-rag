@@ -593,6 +593,31 @@
         "title": "ListDocumentsResponse",
         "type": "object"
       },
+      "ListWritersResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "writers": {
+            "examples": [
+              [
+                {
+                  "full_name": "Alice Adams",
+                  "user_id": "alice"
+                }
+              ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/WriterBody"
+            },
+            "title": "Writers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "writers"
+        ],
+        "title": "ListWritersResponse",
+        "type": "object"
+      },
       "LoginRequest": {
         "additionalProperties": false,
         "properties": {
@@ -933,6 +958,39 @@
           "allowed_roles"
         ],
         "title": "UpdateDocumentRequest",
+        "type": "object"
+      },
+      "WriterBody": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null if there is no account with this id.",
+            "examples": [
+              "Alice Adams"
+            ],
+            "title": "Full Name"
+          },
+          "user_id": {
+            "examples": [
+              "alice"
+            ],
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "full_name"
+        ],
+        "title": "WriterBody",
         "type": "object"
       }
     },
@@ -1648,6 +1706,53 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/v1/writers": {
+      "get": {
+        "description": "List who wrote the documents the caller may read, by name.",
+        "operationId": "list_writers_v1_writers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWritersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Writers",
+        "tags": [
+          "documents"
         ]
       }
     }
