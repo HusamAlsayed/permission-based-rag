@@ -27,6 +27,8 @@ const { data, error, isFetching, refetch } = useQuery({
   queryKey: computed(() => documentKey(docId)),
   queryFn: ({ queryKey: [, id], signal }) => api.getDocument(id, signal),
   gcTime: 0,
+  // A newer version could replace the form, and with it what the user typed.
+  refetchOnReconnect: false,
 })
 
 function onDeleted(): void {

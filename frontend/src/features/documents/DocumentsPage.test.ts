@@ -102,6 +102,21 @@ describe('the list of documents', () => {
     })
   })
 
+  it('does not take the focus from someone who types while more loads', async () => {
+    let finish: (response: Response) => void = () => undefined
+    const last = new Promise<Response>((resolve) => (finish = resolve))
+    const lists = [page([playbook], 'token-2'), last]
+    mockApi('get', '/v1/documents', () => lists.shift() ?? Response.error())
+    const { user } = await renderApp('/documents', { roles: ['support'] })
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+    await user.type(screen.getByLabelText('Title contains'), 'pl')
+    finish(page([handbook]))
+    await screen.findByText('2 documents')
+    await user.keyboard('ay')
+
+    expect(screen.getByLabelText('Title contains')).toHaveValue('play')
+  })
+
   it('refreshes after a deletion before it shows more', async () => {
     let finishRefresh: (response: Response) => void = () => undefined
     const refreshed = new Promise<Response>((resolve) => (finishRefresh = resolve))
@@ -155,6 +170,9 @@ describe('the list of documents', () => {
 
     expect(await screen.findByRole('alert')).toBeVisible()
     expect(rowNames()).toHaveLength(1)
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveFocus()
+    })
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('2 documents')).toBeVisible()

@@ -115,6 +115,18 @@ describe('changing a document', () => {
     expect(await screen.findByLabelText('Text')).toHaveValue('Text by a colleague')
   })
 
+  it('keeps unsaved text when the connection returns', async () => {
+    const reads = mockApi('get', '/v1/documents/eng-1', () => json(stored))
+    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
+    await user.type(await screen.findByLabelText('Text'), ' and more')
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(reads).toHaveLength(1)
+    expect(screen.getByLabelText('Text')).toHaveValue('Old text and more')
+  })
+
   it('explains when the text of an old document is not available', async () => {
     mockApi('get', '/v1/documents/eng-1', () => json({ ...stored, content: null }))
     await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })

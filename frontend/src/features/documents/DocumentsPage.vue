@@ -104,8 +104,8 @@ async function showMore(): Promise<void> {
   if (isFetching.value) return
   await fetchNextPage()
   await nextTick()
-  // The button is gone after the last page, and the keyboard focus with it.
-  if (!hasNextPage.value) status.value?.focus()
+  // The clicked button may be gone, and the focus with it. Leave it alone if the user moved on.
+  if (document.activeElement === document.body) status.value?.focus()
 }
 
 function retry(): void {
