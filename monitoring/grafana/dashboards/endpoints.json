@@ -18,7 +18,7 @@
         "label": "Endpoint",
         "description": "The routes in openapi.json; tests/test_telemetry.py keeps them the same.",
         "type": "custom",
-        "query": "/v1/answers,/v1/auth/invitations,/v1/auth/login,/v1/auth/reset-password,/v1/documents,/v1/documents/{doc_id},/v1/search",
+        "query": "/v1/answers,/v1/auth/invitations,/v1/auth/login,/v1/auth/reset-password,/v1/documents,/v1/documents/{doc_id},/v1/search,/v1/writers",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",

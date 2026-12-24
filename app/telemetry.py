@@ -84,8 +84,8 @@ class CallerMiddleware:
                 current.set_attribute("client.address", client[0])
             if user_agent := Headers(scope=scope).get("user-agent"):
                 current.set_attribute("user_agent.original", user_agent)
-            # No endpoint reads the query string, so whatever is in it was sent by mistake,
-            # possibly a password or a question. FastAPI has already put it on the span.
+            # It can hold search text, or a password sent there by mistake. FastAPI has already
+            # put it on the span.
             if scope.get("query_string"):
                 current.set_attribute("url.query", "REDACTED")
         await self._app(scope, receive, send)
