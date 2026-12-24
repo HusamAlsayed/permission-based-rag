@@ -16,15 +16,24 @@ make jira-story ISSUE_KEY=PROJ-123
 make github-pr REPO=owner/repo TITLE="My change" HEAD=feature/my-change
 make lint               # run formatting/lint checks
 make test               # run tests
-make check              # format, lint, types, tests
+make check              # format, lint, types, tests; backend and frontend
 ```
+
+The web interface lives in `frontend/` and needs Node 26:
+
+```bash
+make web-install
+make web-dev            # http://localhost:5173, sends /v1 to the API on port 8000
+```
+
+See [frontend/README.md](frontend/README.md), also for how to create the first administrator.
 
 ## Dev container
 
 Open the folder in VS Code and choose **Reopen in Container**. Dependencies are
 installed into the container's `/home/vscode/.venv`, which the VS Code Python
 extension and `make` targets use automatically. Create `.env` as above; port
-8000 is forwarded.
+8000 (API) and 5173 (frontend) are forwarded.
 
 To pass Jira/GitHub tokens into the container, copy
 `.devcontainer/devcontainer.env.example` to `.devcontainer/devcontainer.env`
@@ -63,7 +72,8 @@ Use it to deliver a Jira story end-to-end in an isolated worktree, including
 | `app/errors.py` | Error types, named after gRPC codes | `status`, `errdetails` |
 
 To add an endpoint: a schema file, a service method, a route file, one line in
-`app/api/server.py`.
+`app/api/server.py`. Then run `make openapi web-api` to update the contract and the
+frontend's types.
 
 Authentication endpoints:
 - `POST /v1/auth/invitations` (admin only): invite a user with a position/role.

@@ -1,21 +1,28 @@
 {
   "name": "Best Practices RAG",
   "image": "mcr.microsoft.com/devcontainers/python:3.14",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "26" }
+  },
   "runArgs": [
     "--env-file",
     ".devcontainer/devcontainer.env",
     "--add-host",
     "host.docker.internal:host-gateway"
   ],
-  "postCreateCommand": "python3 -m venv $HOME/.venv && $HOME/.venv/bin/python -m pip install -r requirements-dev.txt",
+  "postCreateCommand": "python3 -m venv $HOME/.venv && $HOME/.venv/bin/python -m pip install -r requirements-dev.txt && npm --prefix frontend ci",
   "remoteEnv": {
     "PY": "/home/vscode/.venv/bin/python",
     "PATH": "/home/vscode/.venv/bin:${containerEnv:PATH}"
   },
-  "forwardPorts": [8000],
+  "forwardPorts": [8000, 5173],
   "portsAttributes": {
     "8000": {
       "label": "RAG API",
+      "onAutoForward": "notify"
+    },
+    "5173": {
+      "label": "RAG frontend",
       "onAutoForward": "notify"
     }
   },
@@ -24,7 +31,11 @@
       "extensions": [
         "ms-python.python",
         "ms-python.vscode-pylance",
-        "charliermarsh.ruff"
+        "charliermarsh.ruff",
+        "Vue.volar",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "vitest.explorer"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/home/vscode/.venv/bin/python",
