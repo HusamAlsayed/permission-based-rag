@@ -18,11 +18,13 @@ export type Invitation = Schemas['InviteResponse']
 export type InviteRequest = Schemas['InviteRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type LoginResult = Schemas['LoginResponse']
+export type Profile = Schemas['ProfileResponse']
 export type ResetPasswordRequest = Schemas['ResetPasswordRequest']
 export type SearchRequest = Schemas['SearchRequest']
 export type SearchResult = Schemas['SearchResult']
 export type StoredDocument = Schemas['GetDocumentResponse']
 export type UpdateDocumentRequest = Schemas['UpdateDocumentRequest']
+export type UpdateProfileRequest = Schemas['UpdateProfileRequest']
 
 export interface ApiOptions {
   baseUrl: string
@@ -74,6 +76,12 @@ export function createApi({ baseUrl, getAccessToken, onTokenRejected }: ApiOptio
 
     inviteUser: (body: InviteRequest) =>
       send((headers) => http.POST('/v1/auth/invitations', { body, headers })),
+
+    getProfile: (signal: AbortSignal) =>
+      send((headers) => http.GET('/v1/auth/profile', { headers, signal })),
+
+    updateProfile: (body: UpdateProfileRequest) =>
+      send((headers) => http.PUT('/v1/auth/profile', { body, headers })),
 
     search: (body: SearchRequest, signal: AbortSignal) =>
       send((headers) => http.POST('/v1/search', { body, headers, signal })),

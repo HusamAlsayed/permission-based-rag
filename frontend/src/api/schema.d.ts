@@ -55,6 +55,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_v1_auth_profile_get"];
+        /**
+         * Update Profile
+         * @description Change the caller's own name and, optionally, password.
+         */
+        put: operations["update_profile_v1_auth_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/reset-password": {
         parameters: {
             query?: never;
@@ -493,6 +514,27 @@ export interface components {
         Password: string;
         /** @example senior_backend_engineer */
         Position: string;
+        /** ProfileResponse */
+        ProfileResponse: {
+            /**
+             * Email
+             * @example engineer@example.com
+             */
+            email: string;
+            /**
+             * Full Name
+             * @example Alex Johnson
+             */
+            full_name: string;
+            /**
+             * Roles
+             * @example [
+             *       "engineering",
+             *       "support"
+             *     ]
+             */
+            roles: string[];
+        };
         /** @example How do we roll out a breaking API change safely? */
         QueryText: string;
         /** ResetPasswordRequest */
@@ -612,6 +654,23 @@ export interface components {
              */
             tags: components["schemas"]["Label"][];
             title: components["schemas"]["Title"];
+        };
+        /**
+         * UpdateProfileRequest
+         * @description The email is not part of it: it identifies the account and cannot be changed.
+         */
+        UpdateProfileRequest: {
+            /**
+             * @description Required to set a new password.
+             * @example Str0ngPass!234
+             */
+            current_password?: components["schemas"]["Password"] | null;
+            full_name: components["schemas"]["FullName"];
+            /**
+             * @description Leave out to keep the current password.
+             * @example Str0ngPass!234
+             */
+            new_password?: components["schemas"]["Password"] | null;
         };
         /** WriterBody */
         WriterBody: {
@@ -740,6 +799,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_v1_auth_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_profile_v1_auth_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
                 };
             };
             /** @description Client Error */

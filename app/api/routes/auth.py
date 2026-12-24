@@ -6,8 +6,10 @@ from app.api.schemas.auth import (
     InviteResponse,
     LoginRequest,
     LoginResponse,
+    ProfileResponse,
     ResetPasswordRequest,
     ResetPasswordResponse,
+    UpdateProfileRequest,
 )
 from app.domain.access import RoleName
 
@@ -49,3 +51,22 @@ def login(body: LoginRequest, services: ServicesDep) -> LoginResponse:
         expires_at=logged_in.expires_at,
         roles=[str(role) for role in logged_in.roles],
     )
+
+
+@router.get("/profile")
+def get_profile(principal: PrincipalDep, services: ServicesDep) -> ProfileResponse:
+    return ProfileResponse.from_domain(services.auth.get_profile(principal))
+
+
+@router.put("/profile")
+def update_profile(
+    body: UpdateProfileRequest, principal: PrincipalDep, services: ServicesDep
+) -> ProfileResponse:
+    """Change the caller's own name and, optionally, password."""
+    account = services.auth.update_profile(
+        principal,
+        full_name=body.full_name,
+        current_password=body.current_password,
+        new_password=body.new_password,
+    )
+    return ProfileResponse.from_domain(account)

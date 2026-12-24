@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import Field, StringConstraints
 
 from app.api.schemas.base import RequestModel, ResponseModel
+from app.domain.identity import UserAccount
 
 type Email = Annotated[
     str,
@@ -18,7 +19,10 @@ type Email = Annotated[
 ]
 type FullName = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    # No control characters: Postgres cannot store NUL, and none belong in a name.
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$"
+    ),
     Field(examples=["Alex Johnson"]),
 ]
 type Password = Annotated[
@@ -78,3 +82,31 @@ class LoginResponse(ResponseModel):
     token_type: str = Field(examples=["Bearer"])
     expires_at: datetime = Field(examples=["2026-12-25T18:00:00Z"])
     roles: list[str] = Field(examples=[["engineering", "support"]])
+
+
+class UpdateProfileRequest(RequestModel):
+    """The email is not part of it: it identifies the account and cannot be changed."""
+
+    full_name: FullName
+    current_password: Password | None = Field(
+        default=None, description="Required to set a new password.", examples=["Str0ngPass!234"]
+    )
+    new_password: Password | None = Field(
+        default=None,
+        description="Leave out to keep the current password.",
+        examples=["Str0ngPass!234"],
+    )
+
+
+class ProfileResponse(ResponseModel):
+    email: str = Field(examples=["engineer@example.com"])
+    full_name: str = Field(examples=["Alex Johnson"])
+    roles: list[str] = Field(examples=[["engineering", "support"]])
+
+    @classmethod
+    def from_domain(cls, account: UserAccount) -> ProfileResponse:
+        return cls(
+            email=account.email,
+            full_name=account.full_name,
+            roles=[str(role) for role in sorted(account.roles)],
+        )

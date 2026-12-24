@@ -85,6 +85,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Invite someone', permission: 'users.invite' },
       },
       {
+        path: 'profile',
+        name: 'profile',
+        component: () => import('@/features/profile/ProfilePage.vue'),
+        meta: { title: 'Your profile' },
+      },
+      {
         path: 'forbidden',
         name: 'forbidden',
         component: () => import('./ForbiddenPage.vue'),

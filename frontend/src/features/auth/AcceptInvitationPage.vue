@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { z } from 'zod'
 
 import { useApi } from '@/api/client'
+import { newPassword } from '@/shared/forms/fields'
 import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -23,10 +24,7 @@ const { values, errors, formError, isSubmitting, submit } = useForm({
   initial: () => ({ password: '', confirmation: '' }),
   schema: z
     .object({
-      password: z
-        .string()
-        .min(8, 'Use at least 8 characters.')
-        .max(128, 'Use at most 128 characters.'),
+      password: newPassword,
       confirmation: z.string(),
     })
     .refine((input) => input.password === input.confirmation, {
