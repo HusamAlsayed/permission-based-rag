@@ -38,3 +38,24 @@ def test_load_integration_secrets_uses_optional_env_vars(monkeypatch: pytest.Mon
     assert secrets.jira_email == "dev@example.com"
     assert secrets.github_token == "gh"
     assert secrets.github_repository == "owner/repo"
+
+
+def test_load_config_allows_auth_store_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AUTH_DB_HOST", "host.docker.internal")
+    monkeypatch.setenv("AUTH_DB_PORT", "15432")
+    monkeypatch.setenv("AUTH_DB_NAME", "rag_auth_dev")
+    monkeypatch.setenv("AUTH_DB_USER", "rag_auth_dev")
+
+    config = load_config(CONFIG_PATH)
+
+    assert config.auth_store.host == "host.docker.internal"
+    assert config.auth_store.port == 15432
+    assert config.auth_store.database == "rag_auth_dev"
+    assert config.auth_store.user == "rag_auth_dev"
+
+
+def test_load_config_rejects_non_integer_auth_db_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AUTH_DB_PORT", "invalid")
+
+    with pytest.raises(RuntimeError, match="AUTH_DB_PORT must be an integer"):
+        load_config(CONFIG_PATH)

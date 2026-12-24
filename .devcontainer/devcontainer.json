@@ -1,7 +1,12 @@
 {
   "name": "Best Practices RAG",
   "image": "mcr.microsoft.com/devcontainers/python:3.14",
-  "runArgs": ["--env-file", ".devcontainer/devcontainer.env"],
+  "runArgs": [
+    "--env-file",
+    ".devcontainer/devcontainer.env",
+    "--add-host",
+    "host.docker.internal:host-gateway"
+  ],
   "postCreateCommand": "python3 -m venv $HOME/.venv && $HOME/.venv/bin/python -m pip install -r requirements-dev.txt",
   "remoteEnv": {
     "PY": "/home/vscode/.venv/bin/python",
