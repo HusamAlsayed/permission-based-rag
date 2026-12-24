@@ -5,7 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.adapters.pillow_photo_processor import MAX_DECODED_PIXELS
+from app.adapters.pillow_photo_processor import (
+    MAX_DECODED_PIXELS,
+    MAX_SCANS,
+    START_OF_SCAN,
+    PillowPhotoProcessor,
+)
+from app.errors import InvalidArgumentError, UnavailableError
 from tests.conftest import Headers, Login
 
 URL = "/v1/auth/profile/photo"
@@ -128,6 +134,26 @@ def _truncated_png() -> str:
     return base64.b64encode(noise[: len(noise) // 2]).decode()
 
 
+def _jpeg_with_many_scans() -> str:
+    output = BytesIO()
+    Image.new("L", (64, 64)).save(output, "JPEG", progressive=True)
+    jpeg, end = output.getvalue()[:-2], output.getvalue()[-2:]
+    last_scan = jpeg[jpeg.rindex(START_OF_SCAN) :]
+    return base64.b64encode(jpeg + last_scan * MAX_SCANS + end).decode()
+
+
+def test_upload_is_refused_rather_than_queued_without_limit() -> None:
+    image = base64.b64decode(_encode(Image.new("RGB", (9, 9))))
+    processor = PillowPhotoProcessor(max_pending=1)
+    # One after the other is fine, also after a failure.
+    with pytest.raises(InvalidArgumentError):
+        processor.to_profile_photo(b"not an image")
+    assert processor.to_profile_photo(image)
+
+    with pytest.raises(UnavailableError):
+        PillowPhotoProcessor(max_pending=0).to_profile_photo(image)
+
+
 @pytest.mark.parametrize(
     ("image", "description"),
     [
@@ -137,8 +163,9 @@ def _truncated_png() -> str:
         (_encode(Image.new("RGB", (4, 4)), "GIF"), "JPEG, PNG or WebP"),
         (_truncated_png(), "JPEG, PNG or WebP"),
         (_encode(Image.new("1", (4_000, MAX_DECODED_PIXELS // 4_000 + 1))), "too many pixels"),
+        (_jpeg_with_many_scans(), "too complex"),
     ],
-    ids=["not-base64", "not-ascii", "svg", "gif", "truncated", "too-many-pixels"],
+    ids=["not-base64", "not-ascii", "svg", "gif", "truncated", "too-many-pixels", "too-many-scans"],
 )
 def test_unusable_image_is_rejected_and_the_photo_kept(
     client: TestClient, user: Headers, image: str, description: str
