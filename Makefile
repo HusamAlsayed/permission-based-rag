@@ -5,7 +5,8 @@ export
 PY ?= .venv/bin/python
 BASE ?= main
 
-.PHONY: install run dev auth-db-up auth-db-down auth-db-migrate token jira-story github-pr openapi openapi-check fmt lint types test check
+.PHONY: install run dev auth-db-up auth-db-down auth-db-migrate token jira-story github-pr openapi openapi-check fmt lint types test check \
+	web-install web-dev web-api web-fmt web-check
 
 install:  ## install runtime and dev dependencies
 	$(PY) -m pip install -r requirements-dev.txt
@@ -55,4 +56,19 @@ types:
 test:     ## run unit/integration tests
 	$(PY) -m pytest
 
-check: lint types test  ## everything that must pass before a commit
+web-install: ## install frontend dependencies
+	npm --prefix frontend ci
+
+web-dev:  ## start the frontend with hot reload; needs a running API
+	npm --prefix frontend run dev
+
+web-api:  ## regenerate the frontend's API types from openapi.json
+	npm --prefix frontend run api:generate
+
+web-fmt:  ## format and auto-fix the frontend
+	npm --prefix frontend run format
+
+web-check: ## API types in sync, lint, types, tests and build of the frontend
+	npm --prefix frontend run check
+
+check: lint types test web-check  ## everything that must pass before a commit
