@@ -40,7 +40,8 @@ from app.config import TelemetryConfig
 MAX_SPAN_ATTRIBUTE_LENGTH = 1024
 MAX_LOG_ATTRIBUTE_LENGTH = 16_384
 
-# Retries included. When a backend is down, stopping the server waits this long.
+# Per batch, retries included. When a backend is down, stopping the server waits this long
+# for each batch still queued.
 EXPORT_TIMEOUT_SECONDS = 3
 
 _tracer = trace.get_tracer("app")

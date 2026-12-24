@@ -239,7 +239,7 @@
       "id": 5,
       "type": "table",
       "title": "Traces",
-      "description": "Filtered by endpoint only.",
+      "description": "Filtered by endpoint only. The table type is spans because Grafana fails to show nested traces when only some have a user.",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -260,7 +260,7 @@
           "queryType": "traceql",
           "query": "{kind=server && span.http.route=~`${endpoint:regex}`} | select(span.http.response.status_code, span.client.address, span.user.id)",
           "limit": 50,
-          "tableType": "traces"
+          "tableType": "spans"
         }
       ]
     },
