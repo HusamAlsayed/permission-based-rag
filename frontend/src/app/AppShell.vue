@@ -23,7 +23,6 @@ const links: readonly Link[] = [
   { name: 'ask', label: 'Ask', icon: 'ask', permission: 'documents.read' },
   { name: 'search', label: 'Search', icon: 'search', permission: 'documents.read' },
   { name: 'documents', label: 'Documents', icon: 'documents', permission: 'documents.read' },
-  { name: 'document-new', label: 'Add document', icon: 'add', permission: 'documents.write' },
   { name: 'invite', label: 'Invite', icon: 'invite', permission: 'users.invite' },
 ]
 const visibleLinks = computed(() => links.filter((link) => session.can(link.permission)))
@@ -42,7 +41,12 @@ watch(
     <header>
       <RouterLink :to="{ name: 'ask' }" class="home"><AppBrand /></RouterLink>
       <nav aria-label="Main">
-        <RouterLink v-for="link in visibleLinks" :key="link.name" :to="{ name: link.name }">
+        <RouterLink
+          v-for="link in visibleLinks"
+          :key="link.name"
+          :to="{ name: link.name }"
+          :class="{ current: route.meta.menu === link.name }"
+        >
           <BaseIcon :name="link.icon" />{{ link.label }}
         </RouterLink>
       </nav>
@@ -113,11 +117,13 @@ nav a {
 }
 
 nav a:hover,
+nav a.current,
 nav a[aria-current='page'] {
   background: var(--color-cover-raised);
   color: var(--color-on-cover);
 }
 
+nav a.current svg,
 nav a[aria-current='page'] svg {
   color: var(--color-marker);
 }

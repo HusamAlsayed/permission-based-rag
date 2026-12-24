@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SearchResult } from '@/api/client'
+import IconButton from '@/shared/ui/IconButton.vue'
 
 const { result, canEdit } = defineProps<{ result: SearchResult; canEdit: boolean }>()
 </script>
@@ -7,8 +8,20 @@ const { result, canEdit } = defineProps<{ result: SearchResult; canEdit: boolean
 <template>
   <article class="card">
     <header>
-      <h2>{{ result.title }}</h2>
-      <p class="score">Match {{ result.score.toFixed(2) }}</p>
+      <h2>
+        <RouterLink :to="{ name: 'document', params: { docId: result.doc_id } }">
+          {{ result.title }}
+        </RouterLink>
+      </h2>
+      <div class="aside">
+        <p class="score">Match {{ result.score.toFixed(2) }}</p>
+        <IconButton
+          v-if="canEdit"
+          icon="edit"
+          :label="`Edit ${result.title}`"
+          :to="{ name: 'document-edit', params: { docId: result.doc_id } }"
+        />
+      </div>
     </header>
     <p class="text">{{ result.text }}</p>
     <footer>
@@ -16,13 +29,6 @@ const { result, canEdit } = defineProps<{ result: SearchResult; canEdit: boolean
       <span>Passage {{ result.chunk_index + 1 }}</span>
       <span>{{ result.category }}</span>
       <span v-if="result.tags.length > 0">Tags: {{ result.tags.join(', ') }}</span>
-      <RouterLink
-        v-if="canEdit"
-        :to="{ name: 'document-edit', params: { docId: result.doc_id } }"
-        :aria-label="`Edit or delete ${result.title}`"
-      >
-        Edit or delete
-      </RouterLink>
     </footer>
   </article>
 </template>
@@ -35,7 +41,7 @@ article {
 
 header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
 }
@@ -46,8 +52,14 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.score {
+.aside {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.score {
   padding: 0.1rem 0.6rem;
   border-radius: 99px;
   background: var(--color-accent-surface);

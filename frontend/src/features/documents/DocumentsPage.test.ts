@@ -125,10 +125,11 @@ describe('the list of documents', () => {
     mockApi('get', '/v1/documents/eng-1', () => json({ document: playbook, content: 'Text' }))
     mockApi('delete', '/v1/documents/eng-1', () => new Response(null, { status: 204 }))
     const { user } = await renderApp('/documents', { roles: ['engineering'] })
-    await user.click(await screen.findByRole('link', { name: /Edit or delete Engineering/ }))
-    await user.click(await screen.findByRole('button', { name: 'Delete document' }))
+    await user.click(await screen.findByRole('link', { name: 'Engineering playbook' }))
+    await screen.findByRole('heading', { level: 1, name: 'Engineering playbook' })
+    await user.click(await screen.findByRole('button', { name: 'Delete Engineering playbook' }))
     await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
-    await user.click(await screen.findByRole('link', { name: 'Back to the documents' }))
+    await user.click(await screen.findByRole('link', { name: 'All documents' }))
 
     await user.click(await screen.findByRole('button', { name: 'Show more' }))
     finishRefresh(page([handbook], 'token-2'))
@@ -200,16 +201,45 @@ describe('the list of documents', () => {
 
   it.each([
     ['support', []],
-    ['engineering', ['Edit or delete Engineering playbook']],
-    ['admin', ['Edit or delete Engineering playbook', 'Edit or delete Support handbook']],
+    ['engineering', ['Edit Engineering playbook']],
+    ['admin', ['Edit Engineering playbook', 'Edit Support handbook']],
   ])('offers %s to change only what they may', async (role, expected) => {
     mockApi('get', '/v1/documents', () => page([playbook, handbook]))
     await renderApp('/documents', { roles: [role] })
     await screen.findByText('Engineering playbook')
     expect(
       screen
-        .queryAllByRole('link', { name: /Edit or delete/ })
+        .queryAllByRole('link', { name: /^Edit / })
         .map((link) => link.getAttribute('aria-label')),
     ).toEqual(expected)
+  })
+
+  it('deletes a document from its row and refreshes the list', async () => {
+    const lists = [page([playbook, handbook]), page([handbook])]
+    mockApi('get', '/v1/documents', () => lists.shift() ?? Response.error())
+    const deletions = mockApi(
+      'delete',
+      '/v1/documents/eng-1',
+      () => new Response(null, { status: 204 }),
+    )
+    const { user } = await renderApp('/documents', { roles: ['admin'] })
+    await user.click(await screen.findByRole('button', { name: 'Delete Engineering playbook' }))
+    expect(deletions).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
+
+    expect(await screen.findByText('1 document')).toHaveFocus()
+    expect(rowNames()).toEqual([expect.stringContaining('Support handbook')])
+    expect(screen.getByText(/“Engineering playbook” is deleted/)).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['support', 0],
+    ['engineering', 1],
+  ])('offers %s %i ways to add a document', async (role, count) => {
+    mockApi('get', '/v1/documents', () => page([playbook]))
+    await renderApp('/documents', { roles: [role] })
+    await screen.findByText('Engineering playbook')
+    expect(screen.queryAllByRole('link', { name: 'Add document' })).toHaveLength(count)
   })
 })

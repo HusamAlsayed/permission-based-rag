@@ -10,8 +10,8 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseForm from '@/shared/ui/BaseForm.vue'
 import CopyButton from '@/shared/ui/CopyButton.vue'
 import FormField from '@/shared/ui/FormField.vue'
+import MarkdownText from '@/shared/ui/MarkdownText.vue'
 
-import AnswerText from './AnswerText.vue'
 import SourceList from './SourceList.vue'
 
 const api = useApi()
@@ -118,7 +118,7 @@ async function startWith(text: string): Promise<void> {
   <article v-if="result" class="result" aria-label="Answer">
     <div class="answer card">
       <h2>{{ result.question }}</h2>
-      <AnswerText :text="result.answer.answer" />
+      <MarkdownText :text="result.answer.answer" />
       <BaseAlert v-if="result.answer.truncated" tone="warning">
         This answer reached the length limit and stops early. Ask for a shorter answer, or for one
         part at a time.

@@ -13,6 +13,11 @@ describe('renderMarkdown', () => {
     expect(render('- **one**\n- two').querySelectorAll('li')).toHaveLength(2)
   })
 
+  it('keeps single line breaks only when asked', () => {
+    expect(renderMarkdown('one\ntwo', { keepLineBreaks: true })).toContain('<br>')
+    expect(renderMarkdown('one\ntwo')).not.toContain('<br>')
+  })
+
   it('shows raw HTML as text', () => {
     const element = render('<script>alert(1)</script> <img src=x onerror=alert(1)>')
     expect(element.querySelector('script, img')).toBeNull()

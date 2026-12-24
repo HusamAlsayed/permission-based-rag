@@ -9,7 +9,7 @@ export default defineConfigWithVueTs(
   prettier,
   {
     rules: {
-      // v-html is allowed in one reviewed place only: features/answers/AnswerText.vue.
+      // v-html is allowed in one reviewed place only: shared/ui/MarkdownText.vue.
       'vue/no-v-html': 'error',
       'vue/block-lang': ['error', { script: { lang: 'ts' } }],
       'vue/component-api-style': ['error', ['script-setup']],

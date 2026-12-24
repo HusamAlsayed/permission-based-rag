@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/vue-query'
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { z } from 'zod'
 
@@ -9,6 +9,7 @@ import { describeError } from '@/api/errors'
 import { canChangeDocument } from '@/features/auth/permissions'
 import RoleBadge from '@/features/auth/RoleBadge.vue'
 import { useSessionStore } from '@/features/auth/session'
+import { formatDate } from '@/shared/format-date'
 import { tagList } from '@/shared/forms/fields'
 import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
@@ -17,14 +18,17 @@ import BaseForm from '@/shared/ui/BaseForm.vue'
 import type { TableColumn } from '@/shared/ui/data-table'
 import DataTable from '@/shared/ui/DataTable.vue'
 import FormField from '@/shared/ui/FormField.vue'
+import IconButton from '@/shared/ui/IconButton.vue'
 
-import { documentsKey } from './documents-cache'
+import DeleteDocument from './DeleteDocument.vue'
+import { documentsKey, invalidateDocuments } from './documents-cache'
 import { type DocumentFilters, filtersToQuery, hasFilters, parseFilters } from './documents-query'
 
 const api = useApi()
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
+const queryClient = useQueryClient()
 
 const filters = computed(() => parseFilters(route.query))
 const isFiltered = computed(() => hasFilters(filters.value))
@@ -92,9 +96,6 @@ const columns = computed(() => {
   return all
 })
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-const formatDate = (timestamp: string): string => dateFormat.format(new Date(timestamp))
-
 const byWriter = (writer: string) => ({ query: filtersToQuery({ ...filters.value, writer }) })
 
 const status = useTemplateRef('status')
@@ -108,14 +109,34 @@ async function showMore(): Promise<void> {
   if (document.activeElement === document.body) status.value?.focus()
 }
 
+const deletedTitle = ref<string | null>(null)
+
+function onDeleted(title: string): void {
+  deletedTitle.value = title
+  // The row, and the button that had the focus, are about to go.
+  status.value?.focus()
+  void invalidateDocuments(queryClient)
+}
+
 function retry(): void {
   void (isFetchNextPageError.value ? showMore() : refetch())
 }
 </script>
 
 <template>
-  <h1>Documents</h1>
-  <p class="lead">Everything your roles can see.</p>
+  <div class="heading">
+    <div>
+      <h1>Documents</h1>
+      <p class="lead">Everything your roles can see.</p>
+    </div>
+    <IconButton
+      v-if="session.can('documents.write')"
+      icon="plus"
+      label="Add document"
+      variant="primary"
+      :to="{ name: 'document-new' }"
+    />
+  </div>
 
   <BaseForm class="filters card page-body" :submit="submit" :error="formError">
     <FormField v-slot="{ control }" label="Title contains" :error="errors.search">
@@ -139,7 +160,7 @@ function retry(): void {
         spellcheck="false"
       />
     </FormField>
-    <BaseButton type="submit">Filter</BaseButton>
+    <IconButton icon="filter" label="Filter" variant="primary" type="submit" />
   </BaseForm>
 
   <section class="results" aria-label="Results" :aria-busy="isFetching">
@@ -158,6 +179,10 @@ function retry(): void {
       </RouterLink>
     </div>
 
+    <BaseAlert v-if="deletedTitle !== null" tone="success">
+      “{{ deletedTitle }}” is deleted. Searches and answers no longer use it.
+    </BaseAlert>
+
     <DataTable
       v-if="documents && documents.length > 0"
       label="Documents"
@@ -166,7 +191,9 @@ function retry(): void {
       :row-key="(document) => document.doc_id"
     >
       <template #title="{ row }">
-        <span class="title">{{ row.title }}</span>
+        <RouterLink class="title" :to="{ name: 'document', params: { docId: row.doc_id } }">
+          {{ row.title }}
+        </RouterLink>
         <span class="doc-id">{{ row.doc_id }}</span>
       </template>
       <template #roles="{ row }">
@@ -190,14 +217,14 @@ function retry(): void {
         <time class="date" :datetime="row.updated_at">{{ formatDate(row.updated_at) }}</time>
       </template>
       <template #actions="{ row }">
-        <RouterLink
-          v-if="canChangeDocument(session.roles, row.allowed_roles)"
-          class="edit"
-          :to="{ name: 'document-edit', params: { docId: row.doc_id } }"
-          :aria-label="`Edit or delete ${row.title}`"
-        >
-          Edit
-        </RouterLink>
+        <span v-if="canChangeDocument(session.roles, row.allowed_roles)" class="buttons">
+          <IconButton
+            icon="edit"
+            :label="`Edit ${row.title}`"
+            :to="{ name: 'document-edit', params: { docId: row.doc_id } }"
+          />
+          <DeleteDocument :doc-id="row.doc_id" :title="row.title" @deleted="onDeleted(row.title)" />
+        </span>
       </template>
     </DataTable>
 
@@ -214,6 +241,13 @@ function retry(): void {
 </template>
 
 <style scoped>
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .filters {
   display: grid;
   gap: var(--space-4);
@@ -260,9 +294,14 @@ function retry(): void {
   white-space: nowrap;
 }
 
-.date,
-.edit {
+.date {
   white-space: nowrap;
+}
+
+/* As tall as the buttons, but without making the row taller. */
+.buttons {
+  display: flex;
+  margin-block: calc(-1 * var(--space-2));
 }
 
 @media (width >= 48rem) {

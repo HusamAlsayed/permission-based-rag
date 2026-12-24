@@ -53,8 +53,8 @@ than text. To call a new endpoint: `make openapi web-api`, then one function in 
   does not expose them. A test compares the two. They only decide what the UI shows; the API
   enforces permissions. A deployment with other roles needs a matching build.
 - **The access token is in `sessionStorage`.** It survives a reload and disappears with the tab.
-  A script injected into the page could read it, so answers are rendered without raw HTML or
-  images, and `v-html` is a lint error outside `AnswerText.vue`. An HttpOnly cookie would be
+  A script injected into the page could read it, so answers and documents are rendered without raw HTML or
+  images, and `v-html` is a lint error outside `MarkdownText.vue`. An HttpOnly cookie would be
   safer, but needs support in the API.
 - **Server data is in TanStack Query, not in a store.** The cache is emptied when a session ends,
   since the next user may see fewer documents.

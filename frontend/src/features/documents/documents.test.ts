@@ -143,13 +143,13 @@ describe('changing a document', () => {
       '/v1/documents/eng-1',
       () => new Response(null, { status: 204 }),
     )
-    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
+    const { user } = await renderApp('/documents/eng-1', { roles: ['engineering'] })
 
-    await user.click(await screen.findByRole('button', { name: 'Delete document' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete Playbook' }))
     await user.click(screen.getByRole('button', { name: 'Keep document' }))
     expect(deletions).toHaveLength(0)
 
-    await user.click(screen.getByRole('button', { name: 'Delete document' }))
+    await user.click(screen.getByRole('button', { name: 'Delete Playbook' }))
     await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
     expect(await screen.findByText(/The document is deleted/)).toBeVisible()
     expect(deletions).toHaveLength(1)
@@ -168,8 +168,8 @@ describe('changing a document', () => {
     mockApi('delete', '/v1/documents/eng-1', () =>
       apiError(404, 'NOT_FOUND', "document 'eng-1' does not exist or is not yours to change"),
     )
-    const { user } = await renderApp('/documents/eng-1/edit', { roles: ['engineering'] })
-    await user.click(await screen.findByRole('button', { name: 'Delete document' }))
+    const { user } = await renderApp('/documents/eng-1', { roles: ['engineering'] })
+    await user.click(await screen.findByRole('button', { name: 'Delete Playbook' }))
     await user.click(screen.getByRole('button', { name: 'Delete for everyone' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('not yours to change')
@@ -197,5 +197,48 @@ describe('changing a document', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Document 'gone' does not exist.")
     expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+  })
+})
+
+describe('reading a document', () => {
+  const stored = {
+    document: {
+      doc_id: 'eng-1',
+      title: 'Playbook',
+      category: 'engineering',
+      tags: ['api'],
+      allowed_roles: ['engineering', 'support'],
+      writer: 'alice',
+      updated_at: '2026-12-24T12:00:00Z',
+    },
+    content: '# Reviews\n\nUse **peer** reviews.',
+  }
+
+  it.each([
+    ['support', 0],
+    ['engineering', 1],
+  ])('shows the text to %s, with %i way to edit it', async (role, count) => {
+    mockApi('get', '/v1/documents/eng-1', () => json(stored))
+    await renderApp('/documents/eng-1', { roles: [role] })
+
+    expect(await screen.findByRole('heading', { name: 'Playbook' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Reviews' })).toBeVisible()
+    expect(screen.getByText('alice')).toBeVisible()
+    expect(screen.queryAllByRole('link', { name: 'Edit Playbook' })).toHaveLength(count)
+    expect(screen.queryAllByRole('button', { name: 'Delete Playbook' })).toHaveLength(count)
+  })
+
+  it('explains when the text of an old document is not available', async () => {
+    mockApi('get', '/v1/documents/eng-1', () => json({ ...stored, content: null }))
+    await renderApp('/documents/eng-1', { roles: ['support'] })
+    expect(await screen.findByText(/was not kept when it was added/)).toBeVisible()
+  })
+
+  it('says when the document does not exist', async () => {
+    mockApi('get', '/v1/documents/gone', () =>
+      apiError(404, 'NOT_FOUND', "document 'gone' does not exist"),
+    )
+    await renderApp('/documents/gone', { roles: ['support'] })
+    expect(await screen.findByRole('alert')).toHaveTextContent("Document 'gone' does not exist.")
   })
 })
