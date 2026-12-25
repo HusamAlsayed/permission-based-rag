@@ -8,6 +8,7 @@ import { server } from './server'
 beforeAll(() => {
   // jsdom has no layout, so it does not implement scrolling.
   vi.stubGlobal('scrollTo', () => undefined)
+  Element.prototype.scrollIntoView = () => undefined
   // Nor does it implement modal dialogs.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true

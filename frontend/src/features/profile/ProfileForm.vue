@@ -3,7 +3,6 @@ import { ref } from 'vue'
 
 import { useApi, type Profile } from '@/api/client'
 import { useForm } from '@/shared/forms/use-form'
-import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import BaseForm from '@/shared/ui/BaseForm.vue'
 import FormField from '@/shared/ui/FormField.vue'
@@ -13,7 +12,7 @@ import { profileSchema } from './profile-form'
 const { profile } = defineProps<{ profile: Profile }>()
 
 const api = useApi()
-const isSaved = ref(false)
+const success = ref<string | null>(null)
 
 const { values, errors, formError, isSubmitting, submit } = useForm({
   initial: () => ({
@@ -24,7 +23,7 @@ const { values, errors, formError, isSubmitting, submit } = useForm({
   }),
   schema: profileSchema,
   submit: async (body) => {
-    isSaved.value = false
+    success.value = null
     const sent = { ...values }
     const { full_name } = await api.updateProfile(body)
     const saved = { full_name, current_password: '', new_password: '', confirmation: '' }
@@ -37,13 +36,21 @@ const { values, errors, formError, isSubmitting, submit } = useForm({
     ] as const) {
       if (values[field] === sent[field]) values[field] = saved[field]
     }
-    isSaved.value = true
+    success.value = body.new_password
+      ? 'Your new password is saved. Use it the next time you sign in.'
+      : 'Your name is saved.'
   },
 })
 </script>
 
 <template>
-  <BaseForm class="stack card" :submit="submit" :error="formError" @input="isSaved = false">
+  <BaseForm
+    class="stack card"
+    :submit="submit"
+    :error="formError"
+    :success="success"
+    @input="success = null"
+  >
     <FormField v-slot="{ control }" label="Email" hint="Your email can't be changed.">
       <input
         v-bind="control"
@@ -99,7 +106,6 @@ const { values, errors, formError, isSubmitting, submit } = useForm({
       </BaseButton>
     </div>
   </BaseForm>
-  <BaseAlert v-if="isSaved" tone="success">Your profile is saved.</BaseAlert>
 </template>
 
 <style scoped>
