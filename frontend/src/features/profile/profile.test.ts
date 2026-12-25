@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/dom'
-import { describe, expect, it } from 'vitest'
+import { screen, waitFor } from '@testing-library/dom'
+import { describe, expect, it, vi } from 'vitest'
 
 import { renderApp } from '@/test/render-app'
 import { apiError, json, mockApi } from '@/test/server'
@@ -32,12 +32,12 @@ describe('editing the profile', () => {
     await user.type(screen.getByLabelText('Current password'), 'correct horse')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-    expect(await screen.findByText('Your profile is saved.')).toBeVisible()
+    expect(await screen.findByText('Your name is saved.')).toBeVisible()
     expect(requests.map(({ body }) => body)).toEqual([{ full_name: 'Sam Lee' }])
     expect(name).toHaveValue('Sam Lee')
 
     await user.type(name, '!')
-    expect(screen.queryByText('Your profile is saved.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Your name is saved.')).not.toBeInTheDocument()
   })
 
   it('shows the email but does not let it be edited', async () => {
@@ -55,7 +55,9 @@ describe('editing the profile', () => {
     await user.type(screen.getByLabelText('Repeat new password'), 'battery staple')
     await save()
 
-    expect(await screen.findByText('Your profile is saved.')).toBeVisible()
+    expect(
+      await screen.findByText('Your new password is saved. Use it the next time you sign in.'),
+    ).toBeVisible()
     expect(requests[0]?.body).toEqual({
       full_name: 'Alex Johnson',
       current_password: 'correct horse',
@@ -107,12 +109,32 @@ describe('editing the profile', () => {
     mockUpdate()
     const { save } = await open()
     await save()
-    await screen.findByText('Your profile is saved.')
+    await screen.findByText('Your name is saved.')
 
     mockApi('put', '/v1/auth/profile', () => apiError(500, 'INTERNAL', 'internal error'))
     await save()
     expect(await screen.findByRole('alert')).toBeVisible()
-    expect(screen.queryByText('Your profile is saved.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Your name is saved.')).not.toBeInTheDocument()
+  })
+
+  it('scrolls to the outcome, which can be below the screen', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+    mockUpdate()
+    const { save } = await open()
+    await save()
+    const success = await screen.findByText('Your name is saved.')
+    await waitFor(() => {
+      expect(scroll).toHaveBeenCalledOnce()
+    })
+    expect(scroll.mock.contexts[0]).toContainElement(success)
+
+    mockApi('put', '/v1/auth/profile', () => apiError(500, 'INTERNAL', 'internal error'))
+    await save()
+    const error = await screen.findByRole('alert')
+    await waitFor(() => {
+      expect(scroll).toHaveBeenCalledTimes(2)
+    })
+    expect(scroll.mock.contexts[1]).toContainElement(error)
   })
 
   it('keeps what is typed while a save is under way', async () => {
