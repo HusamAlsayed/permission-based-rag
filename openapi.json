@@ -437,6 +437,7 @@
         ],
         "maxLength": 200,
         "minLength": 1,
+        "pattern": "^[^\\x00-\\x1f\\x7f]*$",
         "type": "string"
       },
       "GetDocumentResponse": {
@@ -699,6 +700,45 @@
         "minLength": 1,
         "type": "string"
       },
+      "ProfileResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "examples": [
+              "engineer@example.com"
+            ],
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "examples": [
+              "Alex Johnson"
+            ],
+            "title": "Full Name",
+            "type": "string"
+          },
+          "roles": {
+            "examples": [
+              [
+                "engineering",
+                "support"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "full_name",
+          "roles"
+        ],
+        "title": "ProfileResponse",
+        "type": "object"
+      },
       "QueryText": {
         "examples": [
           "How do we roll out a breaking API change safely?"
@@ -960,6 +1000,48 @@
         "title": "UpdateDocumentRequest",
         "type": "object"
       },
+      "UpdateProfileRequest": {
+        "additionalProperties": false,
+        "description": "The email is not part of it: it identifies the account and cannot be changed.",
+        "properties": {
+          "current_password": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Password"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required to set a new password.",
+            "examples": [
+              "Str0ngPass!234"
+            ]
+          },
+          "full_name": {
+            "$ref": "#/components/schemas/FullName"
+          },
+          "new_password": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Password"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave out to keep the current password.",
+            "examples": [
+              "Str0ngPass!234"
+            ]
+          }
+        },
+        "required": [
+          "full_name"
+        ],
+        "title": "UpdateProfileRequest",
+        "type": "object"
+      },
       "WriterBody": {
         "additionalProperties": false,
         "properties": {
@@ -1165,6 +1247,107 @@
           }
         },
         "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/profile": {
+      "get": {
+        "operationId": "get_profile_v1_auth_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Profile",
+        "tags": [
+          "auth"
+        ]
+      },
+      "put": {
+        "description": "Change the caller's own name and, optionally, password.",
+        "operationId": "update_profile_v1_auth_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Profile",
         "tags": [
           "auth"
         ]

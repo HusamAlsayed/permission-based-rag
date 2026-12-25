@@ -109,16 +109,7 @@ class PostgresIdentityStore:
                 (email,),
             )
             row = cursor.fetchone()
-        if row is None:
-            return None
-        email_value, user_id, full_name, roles_json, password_hash = row
-        return UserAccount(
-            user_id=UserId(user_id),
-            email=email_value,
-            full_name=full_name,
-            roles=frozenset(RoleName(role) for role in json.loads(roles_json)),
-            password_hash=password_hash,
-        )
+        return None if row is None else _to_account(row)
 
     @span("postgres.get_full_names")
     def get_full_names(self, user_ids: Collection[UserId]) -> dict[UserId, str]:
@@ -130,3 +121,45 @@ class PostgresIdentityStore:
             rows = cursor.fetchall()
         self._connection.commit()
         return {UserId(user_id): full_name for user_id, full_name in rows}
+
+    def get_user(self, user_id: UserId) -> UserAccount | None:
+        with self._connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT email, user_id, full_name, roles_json, password_hash
+                FROM auth_users
+                WHERE user_id = %s
+                """,
+                (user_id,),
+            )
+            row = cursor.fetchone()
+        self._connection.commit()
+        return None if row is None else _to_account(row)
+
+    def update_profile(
+        self, user_id: UserId, *, full_name: str, password_hash: str | None
+    ) -> UserAccount | None:
+        with self._connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE auth_users
+                SET full_name = %s, password_hash = COALESCE(%s, password_hash)
+                WHERE user_id = %s
+                RETURNING email, user_id, full_name, roles_json, password_hash
+                """,
+                (full_name, password_hash, user_id),
+            )
+            row = cursor.fetchone()
+        self._connection.commit()
+        return None if row is None else _to_account(row)
+
+
+def _to_account(row: tuple[str, str, str, str, str]) -> UserAccount:
+    email, user_id, full_name, roles_json, password_hash = row
+    return UserAccount(
+        user_id=UserId(user_id),
+        email=email,
+        full_name=full_name,
+        roles=frozenset(RoleName(role) for role in json.loads(roles_json)),
+        password_hash=password_hash,
+    )

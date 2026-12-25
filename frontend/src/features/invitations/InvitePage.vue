@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { useApi, type Invitation } from '@/api/client'
 import { invitationLocation } from '@/features/auth/invitation-link'
 import { ROLE_NAMES } from '@/features/auth/permissions'
-import { email } from '@/shared/forms/fields'
+import { email, fullName } from '@/shared/forms/fields'
 import { useForm } from '@/shared/forms/use-form'
 import BaseAlert from '@/shared/ui/BaseAlert.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
@@ -36,7 +36,7 @@ const { values, errors, formError, isSubmitting, submit, reset } = useForm({
   initial: () => ({ email: '', full_name: '', position: '' }),
   schema: z.object({
     email,
-    full_name: z.string().trim().min(1, 'Enter a name.').max(200, 'Use at most 200 characters.'),
+    full_name: fullName,
     position: z.string().min(1, 'Choose a role.'),
   }),
   submit: async (body) => {

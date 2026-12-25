@@ -53,6 +53,7 @@ watch(
       <div class="account">
         <p class="email">{{ session.email }}</p>
         <p class="roles"><RoleBadge v-for="role in session.roles" :key="role" :role="role" /></p>
+        <RouterLink :to="{ name: 'profile' }">Your profile</RouterLink>
         <button type="button" @click="session.end('signed-out')">Sign out</button>
       </div>
     </header>
@@ -148,7 +149,10 @@ nav a[aria-current='page'] svg {
   gap: var(--space-1);
 }
 
+.account a,
 .account button {
+  display: flex;
+  align-items: center;
   justify-self: start;
   min-height: 2.5rem;
   padding: 0;
@@ -156,9 +160,12 @@ nav a[aria-current='page'] svg {
   background: none;
   color: var(--color-on-cover-soft);
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
+.account a:hover,
+.account a[aria-current='page'],
 .account button:hover {
   color: var(--color-on-cover);
   text-decoration: underline;
@@ -222,6 +229,8 @@ main:focus {
   }
 
   .account {
+    display: flex;
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     border: 0;

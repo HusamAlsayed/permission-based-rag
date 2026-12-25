@@ -15,6 +15,18 @@ export const email = z
   .max(320, 'Use at most 320 characters.')
   .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, 'Enter an email address like name@example.com.')
 
+export const fullName = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name.')
+  .max(200, 'Use at most 200 characters.')
+  .regex(/^[^\x00-\x1f\x7f]*$/, 'Use letters, spaces and punctuation only.')
+
+export const newPassword = z
+  .string()
+  .min(8, 'Use at least 8 characters.')
+  .max(128, 'Use at most 128 characters.')
+
 export const queryText = (emptyMessage: string) =>
   z.string().trim().min(1, emptyMessage).max(4000, 'Use at most 4,000 characters.')
 

@@ -91,6 +91,10 @@ Authentication endpoints:
 - `POST /v1/auth/invitations` (admin only): invite a user with a position/role.
 - `POST /v1/auth/reset-password`: consume invitation token and set password.
 - `POST /v1/auth/login`: exchange credentials for an access token.
+- `GET /v1/auth/profile`: the caller's email, full name and roles.
+- `PUT /v1/auth/profile`: change the caller's `full_name` and, with `current_password` and
+  `new_password`, their password. The email cannot be changed. Access tokens issued before a
+  password change stay valid until they expire.
 
 Auth invitation/user state is persisted in Postgres configured by
 `auth_store` in `config.yaml`. Use `make auth-db-up` and

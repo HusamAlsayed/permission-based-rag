@@ -13,6 +13,7 @@ from app.domain.ports import IdentityStore, TokenIssuer
 from app.errors import (
     FieldViolation,
     InvalidArgumentError,
+    NotFoundError,
     PermissionDeniedError,
     UnauthenticatedError,
 )
@@ -86,10 +87,7 @@ class AuthService:
         invitation = self._store.consume_invitation(invitation_token)
         if invitation is None or invitation.expires_at < datetime.now(UTC):
             raise UnauthenticatedError("invalid or expired invitation token")
-        if len(password) < MIN_PASSWORD_LENGTH:
-            raise InvalidArgumentError(
-                [FieldViolation("password", f"must be at least {MIN_PASSWORD_LENGTH} characters")]
-            )
+        _check_password_length("password", password)
         account = UserAccount(
             user_id=UserId(str(uuid.uuid4())),
             email=invitation.email,
@@ -116,6 +114,51 @@ class AuthService:
             roles=tuple(sorted(account.roles)),
         )
 
+    def get_profile(self, principal: Principal) -> UserAccount:
+        account = self._store.get_user(principal.user_id)
+        if account is None:
+            raise _no_account()
+        return account
+
+    def update_profile(
+        self,
+        principal: Principal,
+        *,
+        full_name: str,
+        current_password: str | None = None,
+        new_password: str | None = None,
+    ) -> UserAccount:
+        """Change the caller's own name and, if `new_password` is given, their password.
+
+        A wrong current password is an invalid argument, not a failed authentication: the
+        access token is fine, and clients end the session when it is refused.
+        """
+        account = self.get_profile(principal)
+        if not full_name.strip():
+            raise InvalidArgumentError([FieldViolation("full_name", "must not be empty")])
+        password_hash: str | None = None
+        if new_password is not None:
+            _check_password_length("new_password", new_password)
+            if current_password is None:
+                raise InvalidArgumentError(
+                    [FieldViolation("current_password", "is required to set a new password")]
+                )
+            if not _verify_password(current_password, account.password_hash):
+                raise InvalidArgumentError(
+                    [FieldViolation("current_password", "does not match your password")]
+                )
+            password_hash = _hash_password(new_password)
+        elif current_password is not None:
+            raise InvalidArgumentError(
+                [FieldViolation("new_password", "is required with current_password")]
+            )
+        updated = self._store.update_profile(
+            principal.user_id, full_name=full_name, password_hash=password_hash
+        )
+        if updated is None:
+            raise _no_account()
+        return updated
+
     def _validate_invite(self, *, full_name: str, position: RoleName) -> None:
         violations: list[FieldViolation] = []
         if not full_name.strip():
@@ -127,6 +170,18 @@ class AuthService:
             )
         if violations:
             raise InvalidArgumentError(violations)
+
+
+def _no_account() -> NotFoundError:
+    # Tokens from `make token` have none, nor do those from before a new invitation was accepted.
+    return NotFoundError("there is no account for this access token; sign in again")
+
+
+def _check_password_length(field: str, password: str) -> None:
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise InvalidArgumentError(
+            [FieldViolation(field, f"must be at least {MIN_PASSWORD_LENGTH} characters")]
+        )
 
 
 def _hash_password(password: str) -> str:
